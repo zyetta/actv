@@ -6,7 +6,6 @@ import { z } from "zod";
 import type { Services } from "./context.ts";
 import { paginate } from "./paging.ts";
 import { lastScratchExpiry, scratchDays } from "./workspace/expiry.ts";
-import { withLocks } from "./workspace/lock.ts";
 import { InvalidPathError, normalizePath } from "./workspace/paths.ts";
 import { hashOf } from "./workspace/store.ts";
 import {
@@ -225,7 +224,7 @@ export const workspaceRoutes = new Hono<Env>()
 				{ error: "Only an owner or admin can delete a shared workspace." },
 				403,
 			);
-		await withLocks([ws.id], () =>
+		await services.store.lock([ws.id], () =>
 			deleteWorkspace(services.database.db, services.store, ws.id),
 		);
 		return c.body(null, 204);
@@ -245,7 +244,7 @@ export const workspaceRoutes = new Hono<Env>()
 		const path = pathOf(parsed.data.path);
 		if (!path) return c.json({ error: "That is not a valid path." }, 400);
 		const content = new TextEncoder().encode(parsed.data.content);
-		return withLocks([ws.id], async () => {
+		return services.store.lock([ws.id], async () => {
 			const current = await services.store.read(ws.id, path);
 			const currentHash = current ? hashOf(current) : null;
 			if (currentHash !== parsed.data.previous)
@@ -276,7 +275,7 @@ export const workspaceRoutes = new Hono<Env>()
 		if (!ws) return c.json({ error: "No such workspace." }, 404);
 		const path = pathOf(c.req.query("path") ?? "");
 		if (!path) return c.json({ error: "That is not a valid path." }, 400);
-		return withLocks([ws.id], async () => {
+		return services.store.lock([ws.id], async () => {
 			const current = await services.store.read(ws.id, path);
 			if (!current) return c.json({ error: "No such file." }, 404);
 			await services.store.commit(

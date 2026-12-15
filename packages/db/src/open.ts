@@ -8,6 +8,7 @@ import { drizzle as drizzlePostgres } from "drizzle-orm/postgres-js";
 import { migrate as migratePostgres } from "drizzle-orm/postgres-js/migrator";
 import { fromPglite, PgBoss } from "pg-boss";
 import postgres from "postgres";
+import { inProcessLock } from "./keyed-lock.ts";
 import { acquireLock } from "./lock.ts";
 import * as schema from "./schema.ts";
 
@@ -17,6 +18,7 @@ export interface Database {
 	db: Db;
 	boss: PgBoss;
 	mode: "pglite" | "postgres";
+	lock<T>(keys: string[], fn: () => Promise<T>): Promise<T>;
 	close(): Promise<void>;
 }
 
@@ -89,6 +91,7 @@ async function openPglite(options: OpenOptions): Promise<Database> {
 			db,
 			boss,
 			mode: "pglite",
+			lock: inProcessLock,
 			async close() {
 				await boss.stop({ graceful: true });
 				await pg.close();
@@ -124,12 +127,27 @@ async function openPostgres(url: string): Promise<Database> {
 	}
 	const boss = logErrors(new PgBoss({ connectionString: url }));
 	await boss.start();
+	// Lock holders get their own small pool, so waiting lockers can never starve the queries a holder needs.
+	const locks = postgres(url, { max: 4, onnotice: () => {} });
 	return {
 		db,
 		boss,
 		mode: "postgres",
+		lock: (keys, fn) =>
+			inProcessLock(keys, async () => {
+				const connection = await locks.reserve();
+				try {
+					for (const key of [...new Set(keys)].sort())
+						await connection`select pg_advisory_lock(hashtextextended(${key}, 0))`;
+					return await fn();
+				} finally {
+					await connection`select pg_advisory_unlock_all()`.catch(() => {});
+					connection.release();
+				}
+			}),
 		async close() {
 			await boss.stop({ graceful: true });
+			await locks.end();
 			await client.end();
 		},
 	};

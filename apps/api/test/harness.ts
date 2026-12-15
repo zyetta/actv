@@ -1,13 +1,9 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { member } from "@actv/db";
 import { openTestDatabase } from "@actv/db/testing";
 import { eq } from "drizzle-orm";
 import { createApp } from "../src/app.ts";
 import { type Services, startServices } from "../src/context.ts";
 import { urls } from "../src/urls.ts";
-import { DiskStore } from "../src/workspace/disk-store.ts";
 
 export const testUrls = urls({
 	PLATFORM_URL: "http://localhost:3000",
@@ -21,11 +17,7 @@ export function cookieOf(response: Response) {
 }
 
 export async function harness() {
-	const services: Services = await startServices(
-		openTestDatabase(),
-		testUrls,
-		new DiskStore({ root: mkdtempSync(join(tmpdir(), "actv-store-")) }),
-	);
+	const services: Services = await startServices(openTestDatabase(), testUrls);
 	const app = createApp(() => Promise.resolve(services));
 
 	async function setupOwner(email = "owner@example.com") {

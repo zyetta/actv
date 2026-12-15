@@ -1,11 +1,10 @@
-import { join } from "node:path";
 import { type Database, openDatabase, user } from "@actv/db";
 import { registerJobs } from "@actv/worker";
 import { type Auth, createAuth } from "./auth.ts";
 import { newSetupCode, SetupGate } from "./setup.ts";
 import { urls as readUrls, type Urls } from "./urls.ts";
-import { DiskStore } from "./workspace/disk-store.ts";
 import { EXPIRE_JOB, expireScratch } from "./workspace/expiry.ts";
+import { PostgresStore } from "./workspace/postgres-store.ts";
 import type { WorkspaceStore } from "./workspace/store.ts";
 import {
 	deletePrivateWorkspaces,
@@ -20,20 +19,12 @@ export interface Services {
 	store: WorkspaceStore;
 }
 
-export function defaultStore(
-	env: NodeJS.ProcessEnv = process.env,
-): WorkspaceStore {
-	return new DiskStore({
-		root: join(env.ACTV_DATA_DIR ?? ".data", "workspaces"),
-	});
-}
-
 export async function startServices(
 	database?: Database | Promise<Database>,
 	urls: Urls = readUrls(),
-	store: WorkspaceStore = defaultStore(),
 ): Promise<Services> {
 	const opened = database ? await database : await openDatabase();
+	const store = new PostgresStore(opened);
 	if (!database) {
 		console.info(`api: database ${opened.mode}`);
 		// Two processes must not share one PGlite folder, so locally the worker runs inside api.

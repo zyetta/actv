@@ -49,9 +49,10 @@ Files live at `/<org>/<workspace>/<path>`. A handover is markdown with frontmatt
    docker compose up -d
    ```
 
-   The app listens on port 3000; put it behind HTTPS (a reverse proxy or a tunnel). Everything is stored in
-   the `actv-data` volume, using embedded Postgres. To use your own Postgres, set `DATABASE_URL` on `api`
-   and drop `ALLOW_PGLITE`.
+   The app listens on port 3000; put it behind HTTPS (a reverse proxy or a tunnel). Everything, files and their
+   history included, is stored in the database: embedded Postgres in the `actv-data` volume by default. To use
+   your own Postgres, set `DATABASE_URL` on `api` and drop `ALLOW_PGLITE`; the containers then hold no
+   state, so one database backup covers everything and several `api` instances can share it.
 2. **Create the first account.** On first start the `api` log prints a one-time setup code and the `/setup`
    address. Open it, enter the code, and create the owner account and first org.
 3. **Invite your team.** Members, Invite, then send the link. Each person gets a private workspace when they
@@ -101,6 +102,8 @@ Code.
 - **Without `DATABASE_URL`:** PGlite, stored in `.data/db` (`PGLITE_DIR` moves it). One process per folder, so
   `bun run dev` runs the worker inside `api`.
 - **With `DATABASE_URL`:** that Postgres server; `api` and the worker run as separate processes.
+- **Files** live in the database too (`workspace_files`, with every version in `workspace_versions` and
+  `file_revisions`). Writes to a workspace hold a Postgres advisory lock.
 - To change the schema, edit `packages/db/src/schema.ts`, then run `bun --filter @actv/db generate`. After
   changing Better Auth plugins, run `bun --filter @actv/api auth:generate` first.
 - **Postgres tests** run when `ACTV_PG_TEST_SERVER` points at a server.

@@ -2,7 +2,6 @@ import { type Db, orgSettings, workspaces as workspacesTable } from "@actv/db";
 import { eq, isNotNull } from "drizzle-orm";
 import type { Caller } from "../caller.ts";
 import type { Services } from "../context.ts";
-import { withLocks } from "./lock.ts";
 import { visibleWorkspaces } from "./workspaces.ts";
 
 export const DEFAULT_SCRATCH_DAYS = 30;
@@ -72,7 +71,7 @@ export async function expireScratch(
 	const results: { workspaceId: string; removed: string[] }[] = [];
 	for (const ws of privates) {
 		const days = await scratchDays(db, ws.orgId);
-		await withLocks([ws.id], async () => {
+		await deps.store.lock([ws.id], async () => {
 			const { live, gone } = await expiries(deps, ws.id, days);
 			const removed = live.filter((f) => f.expiresAt <= now).map((f) => f.path);
 			const purged = gone.filter((f) => f.expiresAt <= now).map((f) => f.path);

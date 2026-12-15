@@ -5,7 +5,6 @@ import { withFrontmatter } from "../frontmatter.ts";
 import { slugify } from "../owner.ts";
 import { PRIVATE_WARNING } from "../shell/run.ts";
 import { scratchDays } from "../workspace/expiry.ts";
-import { withLocks } from "../workspace/lock.ts";
 import { visibleWorkspaces, type Workspace } from "../workspace/workspaces.ts";
 import { resolveWorkspace } from "./resolve.ts";
 
@@ -75,7 +74,7 @@ export async function saveDocument(
 		});
 	const content = encoder.encode(withFrontmatter(data, input.body));
 
-	return withLocks([workspace.id], async () => {
+	return store.lock([workspace.id], async () => {
 		let path = `${folder}/${base}.md`;
 		for (let n = 2; await store.read(workspace.id, path); n++)
 			path = `${folder}/${base}-${n}.md`;

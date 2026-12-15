@@ -81,7 +81,6 @@ export async function createWorkspace(
 		.returning({ id: workspaces.id });
 	if (inserted.length === 0)
 		throw new WorkspaceNameError("That name is taken in this org.");
-	await store.init(id);
 	const encoder = new TextEncoder();
 	await store.commit(
 		id,

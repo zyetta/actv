@@ -66,3 +66,29 @@ test.skipIf(!postgresTestServer)(
 		}
 	},
 );
+
+test.skipIf(!postgresTestServer)(
+	"lock serialises callers across separate connections to one database",
+	async () => {
+		await withThrowawayDatabase(async (url) => {
+			const a = await openDatabase({ url });
+			const b = await openDatabase({ url });
+			try {
+				const order: string[] = [];
+				const hold = (database: typeof a, name: string) =>
+					database.lock(["workspace:w1"], async () => {
+						order.push(`${name}-start`);
+						await new Promise((r) => setTimeout(r, 50));
+						order.push(`${name}-end`);
+					});
+				await Promise.all([hold(a, "a"), hold(b, "b")]);
+				expect(order.join(",")).toMatch(
+					/^(a-start,a-end,b-start,b-end|b-start,b-end,a-start,a-end)$/,
+				);
+			} finally {
+				await a.close();
+				await b.close();
+			}
+		});
+	},
+);

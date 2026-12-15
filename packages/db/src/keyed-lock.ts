@@ -15,13 +15,13 @@ async function acquire(id: string): Promise<() => void> {
 	};
 }
 
-export async function withLocks<T>(
-	workspaceIds: string[],
+export async function inProcessLock<T>(
+	keys: string[],
 	fn: () => Promise<T>,
 ): Promise<T> {
 	const releases: Array<() => void> = [];
 	try {
-		for (const id of [...new Set(workspaceIds)].sort())
+		for (const id of [...new Set(keys)].sort())
 			releases.push(await acquire(id));
 		return await fn();
 	} finally {
