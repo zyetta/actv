@@ -68,6 +68,7 @@ export async function runBash(
 
 	const summary = (command.split("\n")[0] ?? "").slice(0, 80);
 	const applied = await applyStaged(services, caller, fs, workspaces, summary);
+	for (const root of applied.created) lines.push(`[created] ${root}`);
 	for (const change of applied.applied)
 		lines.push(
 			`[${change.kind === "write" ? "saved" : "removed"}] ${change.virtual}`,

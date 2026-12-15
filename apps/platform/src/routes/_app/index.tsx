@@ -90,7 +90,7 @@ function Workspaces() {
 						className={`group grid gap-y-1 border-b border-foreground/15 py-4 transition-colors hover:bg-accent md:items-center ${columns}`}
 					>
 						<span className="truncate font-mono text-base font-medium group-hover:text-primary">
-							/{org.slug}/{ws.name}
+							/{ws.name}
 						</span>
 						<span className="truncate text-sm text-muted-foreground">
 							{ws.description || "No description"}

@@ -16,6 +16,7 @@ type WriteArgs = Parameters<InMemoryFs["writeFile"]>;
 type AppendArgs = Parameters<InMemoryFs["appendFile"]>;
 type RmArgs = Parameters<InMemoryFs["rm"]>;
 type CpArgs = Parameters<InMemoryFs["cp"]>;
+type MkdirArgs = Parameters<InMemoryFs["mkdir"]>;
 
 export const workspaceRoot = (ws: Workspace) => `/${ws.orgSlug}/${ws.name}`;
 
@@ -143,6 +144,11 @@ export class StagingFs extends InMemoryFs {
 		this.#touch(src);
 		this.#touch(dest);
 		return super.mv(src, dest);
+	}
+
+	override async mkdir(...args: MkdirArgs): Promise<void> {
+		this.#touch(args[0]);
+		return super.mkdir(...args);
 	}
 
 	override async cp(...args: CpArgs): Promise<void> {

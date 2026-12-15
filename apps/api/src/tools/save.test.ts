@@ -102,14 +102,38 @@ test("save picks a free name when the slug is taken", async () => {
 	expect(second.path).toBe(`/acme/shared/outputs/${today}-import-plan-2.md`);
 });
 
-test("save accepts org/workspace and refuses unknown workspaces", async () => {
+test("save accepts org/workspace", async () => {
 	const { path } = await saveDocument(h.services, caller, {
 		...base,
 		workspace: "acme/shared",
 		kind: "note",
 	});
 	expect(path).toBe("/acme/shared/notes/import-plan.md");
+});
+
+test("save to a new workspace name creates it as a shared workspace", async () => {
+	const saved = await saveDocument(h.services, caller, {
+		...base,
+		workspace: "acme/actv",
+		kind: "note",
+	});
+	expect(saved.path).toBe("/acme/actv/notes/import-plan.md");
+	expect(saved.created).toBe(true);
+	expect(saved.workspace.private).toBe(false);
+	const plain = await saveDocument(h.services, caller, {
+		...base,
+		workspace: "research",
+		kind: "note",
+	});
+	expect(plain.path).toBe("/acme/research/notes/import-plan.md");
+});
+
+test("save refuses an org you are not in", async () => {
 	await expect(
-		saveDocument(h.services, caller, { ...base, workspace: "x", kind: "note" }),
-	).rejects.toThrow("no workspace named x");
+		saveDocument(h.services, caller, {
+			...base,
+			workspace: "other/x",
+			kind: "note",
+		}),
+	).rejects.toThrow("no workspace named other/x");
 });
