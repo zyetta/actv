@@ -1,0 +1,155 @@
+@import "@fontsource-variable/sora";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* Signal is light-only: .dark repeats :root so a dark preference cannot flip the palette. */
+:root {
+	--font-body: "Sora Variable";
+	--weight-medium: 500;
+	--weight-semibold: 600;
+	--background: #f3f5fa;
+	--foreground: #050b1f;
+	--card: #ffffff;
+	--card-foreground: #050b1f;
+	--popover: #ffffff;
+	--popover-foreground: #050b1f;
+	--primary: #0b4dff;
+	--primary-foreground: #ffffff;
+	--secondary: #e6ebf7;
+	--secondary-foreground: #050b1f;
+	--muted: #e9edf6;
+	--muted-foreground: #3d4a68;
+	--accent: #dfe7ff;
+	--accent-foreground: #0a2fb8;
+	--destructive: #e0153a;
+	--success: #078a55;
+	--warning: #b86e00;
+	--info: #0b4dff;
+	--tint-1: #e3eaff;
+	--tint-2: #efe6ff;
+	--tint-3: #fff1db;
+	--border: #050b1f;
+	--input: #050b1f;
+	--field: #ffffff;
+	--ring: #0b4dff;
+	--radius: 0px;
+	--header-height: 64px;
+	--header: rgba(243, 245, 250, 0.9);
+	--elevation-xs: none;
+	--elevation-sm: none;
+	--elevation-md: 6px 6px 0 var(--foreground), 0 0 0 1px var(--foreground);
+	--elevation-card: 0 0 0 1px var(--border);
+	--elevation-header: 0 1px 0 var(--border);
+	--signal-glow: #0b4dff;
+	--signal-flare: #00b3ff;
+	--signal-dot: #050b1f;
+}
+
+.dark {
+	--background: #f3f5fa;
+	--foreground: #050b1f;
+	--card: #ffffff;
+	--card-foreground: #050b1f;
+	--popover: #ffffff;
+	--popover-foreground: #050b1f;
+	--primary: #0b4dff;
+	--primary-foreground: #ffffff;
+	--secondary: #e6ebf7;
+	--secondary-foreground: #050b1f;
+	--muted: #e9edf6;
+	--muted-foreground: #3d4a68;
+	--accent: #dfe7ff;
+	--accent-foreground: #0a2fb8;
+	--destructive: #e0153a;
+	--success: #078a55;
+	--warning: #b86e00;
+	--info: #0b4dff;
+	--tint-1: #e3eaff;
+	--tint-2: #efe6ff;
+	--tint-3: #fff1db;
+	--border: #050b1f;
+	--input: #050b1f;
+	--field: #ffffff;
+	--ring: #0b4dff;
+	--header: rgba(243, 245, 250, 0.9);
+	--elevation-card: 0 0 0 1px var(--border);
+	--elevation-header: 0 1px 0 var(--border);
+}
+
+body {
+	letter-spacing: -0.005em;
+	-webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+	border-radius: 0;
+}
+
+[data-slot="button"] {
+	font-weight: 500;
+	letter-spacing: 0.01em;
+}
+
+[data-slot="dialog-content"] {
+	box-shadow:
+		8px 8px 0 var(--primary),
+		0 0 0 1px var(--foreground);
+}
+
+.font-mono {
+	font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
+[data-slot="card-title"],
+[data-slot="dialog-title"] {
+	font-weight: 600;
+	letter-spacing: -0.03em;
+}
+
+.signal-invert {
+	--signal-glow: #9fc0ff;
+	--signal-dot: #ffffff;
+	--signal-flare: #7fe3ff;
+}
+
+.signal-grid {
+	background-image:
+		linear-gradient(
+			to right,
+			color-mix(in oklab, var(--foreground) 6%, transparent) 1px,
+			transparent 1px
+		),
+		linear-gradient(
+			to bottom,
+			color-mix(in oklab, var(--foreground) 6%, transparent) 1px,
+			transparent 1px
+		);
+	background-size: 32px 32px;
+}
+
+a[href],
+button:not(:disabled),
+summary,
+label[for],
+[role="button"],
+[role="tab"],
+[role="menuitem"],
+[role="menuitemradio"],
+[role="menuitemcheckbox"],
+[role="option"],
+[role="switch"],
+[role="checkbox"],
+[data-slot="dropdown-menu-trigger"] {
+	cursor: pointer;
+}
+
+button:disabled,
+[aria-disabled="true"] {
+	cursor: not-allowed;
+}
+
+/* Pages that scroll would otherwise be narrower than pages that do not, so content jumps sideways. */
+html {
+	scrollbar-gutter: stable;
+}

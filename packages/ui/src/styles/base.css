@@ -1,0 +1,100 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@source "../";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+	--font-weight-medium: var(--weight-medium);
+	--font-weight-semibold: var(--weight-semibold);
+	--font-sans:
+		var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica,
+		Arial, sans-serif;
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-success: var(--success);
+	--color-warning: var(--warning);
+	--color-info: var(--info);
+	--color-tint-1: var(--tint-1);
+	--color-tint-2: var(--tint-2);
+	--color-tint-3: var(--tint-3);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-field: var(--field);
+	--color-ring: var(--ring);
+	--color-header: var(--header);
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+	--shadow-xs: var(--elevation-xs);
+	--shadow-sm: var(--elevation-sm);
+	--shadow-md: var(--elevation-md);
+	--shadow-card: var(--elevation-card);
+	--shadow-header: var(--elevation-header);
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/50;
+	}
+	body {
+		@apply bg-background text-foreground font-sans antialiased;
+	}
+	/* Tailwind v4's preflight resets buttons to the default cursor and shadcn doesn't restore it. */
+	:is(
+		a[href],
+		button,
+		summary,
+		select,
+		label[for],
+		input:is(
+			[type="checkbox"],
+			[type="radio"],
+			[type="range"],
+			[type="color"],
+			[type="file"],
+			[type="submit"],
+			[type="reset"],
+			[type="button"]
+		),
+		[role="button"],
+		[role="link"],
+		[role="tab"],
+		[role="checkbox"],
+		[role="radio"],
+		[role="switch"],
+		[role="combobox"],
+		[role="option"],
+		[role="menuitem"],
+		[role="menuitemcheckbox"],
+		[role="menuitemradio"],
+		[role="slider"]
+	) {
+		cursor: pointer;
+	}
+	::file-selector-button {
+		cursor: pointer;
+	}
+	:is(button, [role], input, select, textarea):is(
+		:disabled,
+		[aria-disabled="true"],
+		[data-disabled]
+	) {
+		cursor: not-allowed;
+	}
+}

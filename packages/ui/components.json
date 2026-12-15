@@ -1,0 +1,20 @@
+{
+	"$schema": "https://ui.shadcn.com/schema.json",
+	"style": "new-york",
+	"rsc": false,
+	"tsx": true,
+	"tailwind": {
+		"config": "",
+		"css": "src/styles/base.css",
+		"baseColor": "neutral",
+		"cssVariables": true
+	},
+	"iconLibrary": "lucide",
+	"aliases": {
+		"components": "@actv/ui/components",
+		"utils": "@actv/ui/lib/utils",
+		"hooks": "@actv/ui/hooks",
+		"lib": "@actv/ui/lib",
+		"ui": "@actv/ui/components"
+	}
+}

@@ -1,0 +1,7 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"paths": { "@actv/ui/*": ["./src/*"] }
+	},
+	"include": ["src", "test", "vitest.config.ts"]
+}

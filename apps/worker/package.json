@@ -1,0 +1,17 @@
+{
+	"name": "@actv/worker",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/jobs.ts"
+	},
+	"scripts": {
+		"dev": "bun src/dev.ts",
+		"start": "bun src/main.ts",
+		"test": "bun --bun vitest run",
+		"typecheck": "tsc -p ."
+	},
+	"dependencies": {
+		"@actv/db": "workspace:*"
+	}
+}
