@@ -136,8 +136,8 @@ Run single test files (`cd apps/api && bun --bun vitest run <file>`) rather than
 
 ## Deploying
 
-Images are published to Docker Hub as [`zyetta/actv`](https://hub.docker.com/r/zyetta/actv) for amd64
-and arm64: `latest` and the version (`1.2.3`, `1.2`, `1`) for each `v*` tag, and `main` for every merge. One image runs every service; only the command changes:
+Images are published to Docker Hub as [`zyetta/actv`](https://hub.docker.com/r/zyetta/actv) for amd64:
+`latest` and the version (`1.2.3`, `1.2`, `1`) for each `v*` tag, and `main` for every merge. One image runs every service; only the command changes:
 
 | Service  | Command                              | Port | Needs                                                |
 | -------- | ------------------------------------ | ---- | ---------------------------------------------------- |
