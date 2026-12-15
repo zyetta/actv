@@ -15,7 +15,7 @@ import { Input } from "@actv/ui/components/input";
 import { useValidForm } from "@actv/ui/hooks/use-valid-form";
 import { type FormEvent, type ReactNode, useState } from "react";
 
-const MIN_PASSWORD = 12;
+export const MIN_PASSWORD = 12;
 
 export interface AccountInput {
 	name: string;
@@ -35,6 +35,7 @@ export function AccountForm({
 	email,
 	submitLabel,
 	footer,
+	ready = true,
 	onSubmit,
 }: {
 	title: string;
@@ -43,6 +44,7 @@ export function AccountForm({
 	email?: string;
 	submitLabel: string;
 	footer?: ReactNode;
+	ready?: boolean;
 	onSubmit: (input: AccountInput) => Promise<string | null>;
 }) {
 	const [error, setError] = useState<string | null>(null);
@@ -119,7 +121,7 @@ export function AccountForm({
 						{after}
 						{error ? <FieldError>{error}</FieldError> : null}
 						<Field>
-							<Button type="submit" disabled={busy || !valid}>
+							<Button type="submit" disabled={busy || !valid || !ready}>
 								{submitLabel}
 							</Button>
 							{footer}

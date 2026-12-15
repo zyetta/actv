@@ -5,8 +5,20 @@ import { mcp } from "@better-auth/mcp";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { captcha, jwt, organization, twoFactor } from "better-auth/plugins";
+import { jwt, organization, twoFactor } from "better-auth/plugins";
 import { and, eq, gt } from "drizzle-orm";
+import {
+	type CaptchaVerifier,
+	guard,
+	turnstileVerifier,
+} from "./auth-guard.ts";
+import {
+	inviteEmail,
+	LINK_HOURS,
+	type OutboundEmail,
+	resetPasswordEmail,
+	verifyEmail,
+} from "./email.ts";
 import { fetchClientMetadata } from "./metadata-fetch.ts";
 import { type Urls, urls } from "./urls.ts";
 import { isSafeOrgSlug } from "./workspace/workspaces.ts";
@@ -50,17 +62,47 @@ function asNativeWhenLoopback(ctx: { body?: Record<string, unknown> }) {
 		};
 }
 
+export interface AuthOptions {
+	env?: NodeJS.ProcessEnv;
+	onJoin?: (joined: JoinedOrg) => Promise<void>;
+	onLeave?: (left: { orgId: string; userId: string }) => Promise<void>;
+	onDeleteUser?: (userId: string) => Promise<void>;
+	sendEmail?: (email: OutboundEmail) => Promise<void>;
+	verifyCaptcha?: CaptchaVerifier;
+}
+
+const emailOf = (body: unknown) => {
+	const email = (body as { email?: unknown } | undefined)?.email;
+	return typeof email === "string" ? email.trim().toLowerCase() : null;
+};
+
 export function createAuth(
 	database: Pick<Database, "db">,
 	origins: Urls = urls(),
-	env: NodeJS.ProcessEnv = process.env,
-	onJoin: (joined: JoinedOrg) => Promise<void> = async () => {},
-	onLeave: (left: {
-		orgId: string;
-		userId: string;
-	}) => Promise<void> = async () => {},
+	{
+		env = process.env,
+		onJoin = async () => {},
+		onLeave = async () => {},
+		onDeleteUser = async () => {},
+		sendEmail,
+		verifyCaptcha = turnstileVerifier(env),
+	}: AuthOptions = {},
 ) {
-	const turnstileSecret = env.TURNSTILE_SECRET_KEY;
+	const pendingInvite = async (invitationId: string | null, email: string) => {
+		if (!invitationId) return false;
+		const [pending] = await database.db
+			.select({ id: invitation.id })
+			.from(invitation)
+			.where(
+				and(
+					eq(invitation.id, invitationId),
+					eq(invitation.email, email),
+					eq(invitation.status, "pending"),
+					gt(invitation.expiresAt, new Date()),
+				),
+			);
+		return Boolean(pending);
+	};
 
 	return betterAuth({
 		appName: "actv",
@@ -72,41 +114,65 @@ export function createAuth(
 			enabled: true,
 			minPasswordLength: 12,
 			revokeSessionsOnPasswordReset: true,
+			// Without a mail provider nobody could ever verify, so a self-hosted instance without one skips the step.
+			requireEmailVerification: Boolean(sendEmail),
+			resetPasswordTokenExpiresIn: LINK_HOURS.reset * HOUR,
+			...(sendEmail
+				? {
+						sendResetPassword: async ({ user, url }) =>
+							sendEmail(resetPasswordEmail(user.email, url)),
+					}
+				: {}),
+		},
+		emailVerification: {
+			sendOnSignUp: Boolean(sendEmail),
+			autoSignInAfterVerification: true,
+			expiresIn: LINK_HOURS.verify * HOUR,
+			...(sendEmail
+				? {
+						sendVerificationEmail: async ({ user, url }) =>
+							sendEmail(verifyEmail(user.email, url)),
+					}
+				: {}),
+		},
+		user: {
+			deleteUser: {
+				enabled: true,
+				beforeDelete: async (user) => onDeleteUser(user.id),
+			},
+		},
+		databaseHooks: {
+			user: {
+				create: {
+					// An invite link names one address, so signing up through it proves the address as a verification email would.
+					before: async (user, ctx) =>
+						(await pendingInvite(
+							ctx?.headers?.get("x-invitation-id") ?? null,
+							user.email.toLowerCase(),
+						))
+							? { data: { ...user, emailVerified: true } }
+							: undefined,
+				},
+			},
 		},
 		hooks: {
 			before: createAuthMiddleware(async (ctx) => {
 				if (ctx.path === "/oauth2/register") return asNativeWhenLoopback(ctx);
-				if (ctx.path !== "/sign-up/email") return;
-				const invitationId = ctx.headers?.get("x-invitation-id");
-				const email = String(ctx.body?.email ?? "")
-					.trim()
-					.toLowerCase();
-				const [pending] = invitationId
-					? await database.db
-							.select({ id: invitation.id })
-							.from(invitation)
-							.where(
-								and(
-									eq(invitation.id, invitationId),
-									eq(invitation.email, email),
-									eq(invitation.status, "pending"),
-									gt(invitation.expiresAt, new Date()),
-								),
-							)
-					: [];
-				if (!pending)
-					throw new APIError("FORBIDDEN", {
-						message: "Sign-up needs an invite.",
-					});
+				await guard(
+					database.db,
+					ctx.path,
+					{ headers: ctx.headers, email: emailOf(ctx.body) },
+					verifyCaptcha,
+					env,
+				);
 			}),
 		},
 		// Stored in the database so every api instance counts the same requests; on in production only.
 		rateLimit: {
 			storage: "database",
 			customRules: {
-				"/sign-in/email": { window: 15 * MINUTE, max: 10 },
-				"/sign-up/email": { window: HOUR, max: 5 },
 				"/two-factor/verify-totp": { window: 15 * MINUTE, max: 10 },
+				"/organization/invite-member": { window: HOUR, max: 30 },
 			},
 		},
 		// The JWT plugin's own token route and header hand out session JWTs signed with the access-token key.
@@ -114,7 +180,15 @@ export function createAuth(
 		plugins: [
 			twoFactor(),
 			organization({
-				sendInvitationEmail: async () => {},
+				organizationLimit: 5,
+				sendInvitationEmail: async ({ id, email, inviter, organization }) => {
+					await sendEmail?.(
+						inviteEmail(email, `${origins.platform}/invite/${id}`, {
+							inviter: inviter.user.name,
+							org: organization.name,
+						}),
+					);
+				},
 				organizationHooks: {
 					beforeCreateOrganization: async ({ organization }) => {
 						if (!isSafeOrgSlug(organization.slug ?? ""))
@@ -149,15 +223,6 @@ export function createAuth(
 				fetchClientMetadataResource: fetchClientMetadata,
 				metadataProfile: "mcp-2026-07-28",
 			}),
-			...(turnstileSecret
-				? [
-						captcha({
-							provider: "cloudflare-turnstile",
-							secretKey: turnstileSecret,
-							endpoints: ["/sign-up/email", "/sign-in/email"],
-						}),
-					]
-				: []),
 		],
 	});
 }

@@ -1,6 +1,6 @@
 import { LoginForm } from "@actv/api-client/login-form";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { FieldDescription } from "@actv/ui/components/field";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { z } from "zod";
 import { AuthPage } from "#/components/auth-page.tsx";
 
@@ -17,18 +17,17 @@ const inOAuthFlow = () =>
 function Page() {
 	const router = useRouter();
 	const { redirect } = Route.useSearch();
-	useEffect(() => {
-		void fetch("/api/setup")
-			.then((r) => r.json() as Promise<{ pending: boolean }>)
-			.then(({ pending }) => {
-				if (pending) void router.navigate({ to: "/setup" });
-			});
-	}, [router]);
 	return (
 		<AuthPage>
 			<LoginForm
 				title="Welcome back"
 				description="Sign in with your email and password."
+				footer={
+					<FieldDescription className="flex justify-between">
+						<Link to="/forgot">Forgot password?</Link>
+						<Link to="/signup">Create an account</Link>
+					</FieldDescription>
+				}
 				onSignedIn={async () => {
 					if (inOAuthFlow()) return;
 					await router.invalidate();

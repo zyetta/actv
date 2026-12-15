@@ -53,8 +53,8 @@ Files live at `/<org>/<workspace>/<path>`. A handover is markdown with frontmatt
    history included, is stored in the database: embedded Postgres in the `actv-data` volume by default. To use
    your own Postgres, set `DATABASE_URL` on `api` and drop `ALLOW_PGLITE`; the containers then hold no
    state, so one database backup covers everything and several `api` instances can share it.
-2. **Create the first account.** On first start the `api` log prints a one-time setup code and the `/setup`
-   address. Open it, enter the code, and create the owner account and first org.
+2. **Create an account.** Open the app, choose Create an account, then create your org. Anyone who can reach
+   the address can sign up; see [Sign-up](#sign-up) for email confirmation and bot protection.
 3. **Invite your team.** Members, Invite, then send the link. Each person gets a private workspace when they
    join.
 4. **Connect your agents.** The Connect page has the command or steps for each agent. For Claude Code:
@@ -67,6 +67,20 @@ Files live at `/<org>/<workspace>/<path>`. A handover is markdown with frontmatt
    Web apps such as claude.ai and ChatGPT ask you to approve once.
 
 claude.ai and ChatGPT connect from their own servers, so they need actv on a public HTTPS address.
+
+## Sign-up
+
+Sign-up is open. These variables on `api` (and the site key on `platform`) make it safe on a public address:
+
+| Variable                                     | Effect                                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `RESEND_API_KEY`, `MAIL_FROM`                | Sends confirmation, password reset and invite emails. Without them, email isn't confirmed              |
+| `TURNSTILE_SECRET_KEY`, `TURNSTILE_SITE_KEY` | Cloudflare Turnstile on sign-up and password reset                                                     |
+| `ACTV_TRUST_CLOUDFLARE=1`                    | Limits attempts per IP using `cf-connecting-ip`. Set it only when all traffic comes through Cloudflare |
+| `ACTV_ORG_STORAGE_MB`                        | File storage per org, 100 MB by default                                                                |
+
+Attempts are also limited per email address, so the reset and confirmation forms can't flood someone's inbox.
+People can delete their account in Settings, which also deletes every org where they are the only member.
 
 ## What's inside
 

@@ -170,7 +170,7 @@ A `WorkspaceStore` interface (read, write, list, stat, move, history, restore) s
 
 ### Auth
 
-- Better Auth email and password, as in the template. The first run prints a one-time setup code in the container log, which creates the first user and their org. After that, accounts are created only from an invite link. Open sign-up stays closed.
+- Better Auth email and password with open sign-up: email confirmation through Resend, Cloudflare Turnstile on sign-up and reset, attempt limits per IP and per email, and a per-org storage cap. An invite link counts as a confirmed address.
 - Orgs and invites use Better Auth's organization plugin. An org owner or admin creates an invite for an email address and copies its link (`/invite/<id>`). The invitee signs up or signs in there and joins the org. Owners and admins can remove members.
 - MCP clients sign in with OAuth 2.1 through the template's `mcp` and `cimd` plugins: login and consent pages, short-lived access tokens, rotating refresh tokens. A new scope, `workspace`, replaces the template's `notes` scope.
 - Claude Code also connects through OAuth (it supports OAuth for remote MCP servers), so no static tokens are needed in v1 (my call). An API-key path for scripts can come later.
@@ -181,7 +181,7 @@ A `WorkspaceStore` interface (read, write, list, stat, move, history, restore) s
 
 Minimal, following the owner's UI conventions (compact rows, modals, no helper text). The look is square and sharp-edged, with exa.ai as the reference: zero border radius, thin hairline borders, mostly monochrome with one accent colour, a monospace face for paths, commands and IDs, and dense layouts. It's built as a new theme in the template's `packages/ui/src/styles/themes/`, with radius tokens set to 0.
 
-- Sign-in, first-run setup, OAuth consent, and the invite page (sign up or sign in, then join).
+- Sign-in, sign-up, password reset, OAuth consent, and the invite page (sign up or sign in, then join).
 - Orgs: switcher, create org, members list, create and copy invite links, remove member.
 - Connected clients: list, with revoke.
 - Workspaces: create (shared or private) and rename; a plain text editor for the workspace's `AGENTS.md`, the one file agents can't write (`context` returns it whole, so keep it short); mirror settings (remote, deploy key, ignore rules); recent history with restore.
@@ -199,7 +199,7 @@ No file browser or editor.
 
 ## Milestones
 
-1. **Core:** repo from template, `WorkspaceStore` in Postgres with version history, `just-bash` file system with isolation and the changed-since-read check, the three tools, auth with first-run setup. Works locally from Claude Code.
+1. **Core:** repo from template, `WorkspaceStore` in Postgres with version history, `just-bash` file system with isolation and the changed-since-read check, the three tools, auth with open sign-up. Works locally from Claude Code.
 2. **Deployed:** image published and running on a public HTTPS address; claude.ai connector added. A handover saved from the Claude phone app shows up in Claude Code's next `context` call.
 3. **Saving without being asked:** 20 test tasks across claude.ai, Desktop and Claude Code. `context` is called before workspace-related answers, and `save` for finished outputs, in at least 18 of 20 each. Tune the server instructions until that holds.
 4. **Mirror and UI polish:** push-only mirror with layered ignore rules and frequency; history and restore in the UI.

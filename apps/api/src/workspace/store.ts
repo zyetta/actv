@@ -48,6 +48,15 @@ export interface WorkspaceStore {
 	destroy(workspaceId: string): Promise<void>;
 }
 
+export class StorageFullError extends Error {
+	constructor(limitBytes: number) {
+		super(
+			`This org has used its ${Math.round(limitBytes / 1_000_000)} MB of file storage. Delete files to make room.`,
+		);
+		this.name = "StorageFullError";
+	}
+}
+
 export function hashOf(content: Uint8Array): string {
 	return createHash("sha256").update(content).digest("hex");
 }

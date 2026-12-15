@@ -12,6 +12,7 @@ import { useValidForm } from "@actv/ui/hooks/use-valid-form";
 import { createFileRoute } from "@tanstack/react-router";
 import { type FormEvent, useCallback, useState } from "react";
 import { toast } from "sonner";
+import { DeleteAccount } from "#/components/delete-account.tsx";
 
 export const Route = createFileRoute("/_app/settings/")({
 	staticData: { title: "Profile", narrow: true },
@@ -44,32 +45,39 @@ function Profile() {
 	}
 
 	return (
-		<Card>
-			<CardContent>
-				<form onSubmit={save} {...formProps}>
-					<FieldSet>
-						<FieldGroup>
-							<Field>
-								<FieldLabel htmlFor="name">Name</FieldLabel>
-								<Input
-									id="name"
-									name="name"
-									autoComplete="name"
-									defaultValue={user.name}
-									required
-								/>
-							</Field>
-							<Field>
-								<FieldLabel htmlFor="email">Email</FieldLabel>
-								<Input id="email" type="email" value={user.email} readOnly />
-							</Field>
-							<Button type="submit" disabled={busy || !valid} className="w-fit">
-								Save
-							</Button>
-						</FieldGroup>
-					</FieldSet>
-				</form>
-			</CardContent>
-		</Card>
+		<div className="flex flex-col gap-6">
+			<Card>
+				<CardContent>
+					<form onSubmit={save} {...formProps}>
+						<FieldSet>
+							<FieldGroup>
+								<Field>
+									<FieldLabel htmlFor="name">Name</FieldLabel>
+									<Input
+										id="name"
+										name="name"
+										autoComplete="name"
+										defaultValue={user.name}
+										required
+									/>
+								</Field>
+								<Field>
+									<FieldLabel htmlFor="email">Email</FieldLabel>
+									<Input id="email" type="email" value={user.email} readOnly />
+								</Field>
+								<Button
+									type="submit"
+									disabled={busy || !valid}
+									className="w-fit"
+								>
+									Save
+								</Button>
+							</FieldGroup>
+						</FieldSet>
+					</form>
+				</CardContent>
+			</Card>
+			<DeleteAccount />
+		</div>
 	);
 }

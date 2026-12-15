@@ -2,7 +2,7 @@ import { type Database, organization, workspaces } from "@actv/db";
 import { openTestDatabase } from "@actv/db/testing";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { PostgresStore } from "./postgres-store.ts";
-import { hashOf } from "./store.ts";
+import { hashOf, StorageFullError } from "./store.ts";
 
 const text = (s: string) => new TextEncoder().encode(s);
 const meta = (summary: string) => ({
@@ -261,4 +261,27 @@ test("workspaces never see each other's files", async () => {
 	await store.destroy("w1");
 	expect(await store.list("w1")).toEqual([]);
 	expect(await store.history("w1")).toEqual([]);
+});
+
+test("an org's files are capped across its workspaces, but removing always works", async () => {
+	const small = new PostgresStore(database, { orgLimitBytes: 10 });
+	await small.commit(
+		"w1",
+		[{ kind: "write", path: "a.md", content: text("123456") }],
+		meta("a"),
+	);
+	await expect(
+		small.commit(
+			"w2",
+			[{ kind: "write", path: "b.md", content: text("123456") }],
+			meta("b"),
+		),
+	).rejects.toThrow(StorageFullError);
+	expect(await small.read("w2", "b.md")).toBeUndefined();
+	await small.commit("w1", [{ kind: "remove", path: "a.md" }], meta("rm"));
+	await small.commit(
+		"w2",
+		[{ kind: "write", path: "b.md", content: text("123456") }],
+		meta("b"),
+	);
 });
