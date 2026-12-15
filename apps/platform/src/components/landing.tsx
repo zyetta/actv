@@ -114,12 +114,16 @@ export function Landing({ origin }: { origin: string }) {
 			<main className="hero">
 				<SignalField focus={{ x: 0.76, y: 0.5 }} />
 				<div className="fade" />
-				<div className="wrap">
+				<div className="wrap hero-inner">
 					<header className="top">
 						<Wordmark />
-						<nav>
-							<a href={GITHUB}>GitHub</a>
-							<Link to="/login">Sign in</Link>
+						<nav className="top-nav">
+							<a className="nav-link" href={GITHUB}>
+								GitHub
+							</a>
+							<Link className="nav-link" to="/login">
+								Sign in
+							</Link>
 						</nav>
 					</header>
 
@@ -148,7 +152,7 @@ export function Landing({ origin }: { origin: string }) {
 			</main>
 
 			<section>
-				<div className="wrap demo">
+				<div className="wrap ruled demo">
 					<div>
 						<h2>Start in Claude Code. Finish in ChatGPT.</h2>
 						<p>
@@ -186,7 +190,7 @@ export function Landing({ origin }: { origin: string }) {
 			</section>
 
 			<section>
-				<div className="wrap">
+				<div className="wrap ruled">
 					<h2>How handoffs work</h2>
 					<p className="intro">
 						When a session ends, your agent saves a handover (a handoff note) to
@@ -194,17 +198,17 @@ export function Landing({ origin }: { origin: string }) {
 						first, in any tool, whether it's yours or a teammate's.
 					</p>
 					<div className="cells">
-						<div>
+						<div className="cell">
 							<span className="key">## Decisions</span>
 							<h3>What was decided</h3>
 							<p>Settled points the next agent shouldn't reopen.</p>
 						</div>
-						<div>
+						<div className="cell">
 							<span className="key">## Left to do</span>
 							<h3>What's left</h3>
 							<p>The next steps, and the repos and files they touch.</p>
 						</div>
-						<div>
+						<div className="cell">
 							<span className="key">status: open</span>
 							<h3>Open until picked up</h3>
 							<p>Then marked with who took it. Every change is versioned.</p>
@@ -214,11 +218,11 @@ export function Landing({ origin }: { origin: string }) {
 			</section>
 
 			<section>
-				<div className="wrap">
+				<div className="wrap ruled">
 					<h2>Questions</h2>
 					<dl className="faq">
 						{FAQ.map(({ q, a }) => (
-							<div key={q}>
+							<div key={q} className="faq-row">
 								<dt>{q}</dt>
 								<dd>{a}</dd>
 							</div>
@@ -228,7 +232,7 @@ export function Landing({ origin }: { origin: string }) {
 			</section>
 
 			<section>
-				<div className="wrap start">
+				<div className="wrap ruled start">
 					<div>
 						<h2>Free and open source.</h2>
 						<div className="cta">
@@ -253,12 +257,18 @@ export function Landing({ origin }: { origin: string }) {
 			</section>
 
 			<footer>
-				<div className="wrap">
+				<div className="wrap foot">
 					<Wordmark />
-					<nav>
-						<a href={GITHUB}>GitHub</a>
-						<Link to="/terms">Terms</Link>
-						<Link to="/privacy">Privacy</Link>
+					<nav className="foot-nav">
+						<a className="nav-link" href={GITHUB}>
+							GitHub
+						</a>
+						<Link className="nav-link" to="/terms">
+							Terms
+						</Link>
+						<Link className="nav-link" to="/privacy">
+							Privacy
+						</Link>
 					</nav>
 				</div>
 			</footer>
