@@ -1,0 +1,32 @@
+{
+	"name": "@actv/api",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/app.ts"
+	},
+	"scripts": {
+		"dev": "bun --watch src/main.ts",
+		"start": "bun src/main.ts",
+		"test": "bun --bun vitest run",
+		"typecheck": "tsc -p .",
+		"reset-password": "bun src/reset-password.ts",
+		"auth:generate": "bunx auth@1.7.23 generate --config src/auth.cli.ts --adapter drizzle --dialect postgresql --output ../../packages/db/src/auth-schema.ts -y && biome check --write ../../packages/db/src/auth-schema.ts"
+	},
+	"dependencies": {
+		"@actv/db": "workspace:*",
+		"@actv/worker": "workspace:*",
+		"@better-auth/cimd": "1.7.23",
+		"@better-auth/core": "1.7.23",
+		"@better-auth/mcp": "1.7.23",
+		"@better-auth/oauth-provider": "1.7.23",
+		"@modelcontextprotocol/server": "2.4.0",
+		"better-auth": "1.7.23",
+		"drizzle-orm": "0.45.4",
+		"hono": "4.13.18",
+		"isomorphic-git": "1.45.12",
+		"just-bash": "3.6.4",
+		"yaml": "^2.9.1",
+		"zod": "4.6.7"
+	}
+}

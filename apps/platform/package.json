@@ -1,0 +1,39 @@
+{
+	"name": "@actv/platform",
+	"private": true,
+	"type": "module",
+	"imports": {
+		"#/*": "./src/*"
+	},
+	"scripts": {
+		"dev": "vite dev --port 3000",
+		"build": "vite build",
+		"start": "bun server.ts",
+		"test": "bun --bun vitest run",
+		"typecheck": "tsc -p ."
+	},
+	"dependencies": {
+		"@actv/api-client": "workspace:*",
+		"@actv/ui": "workspace:*",
+		"@fontsource-variable/jetbrains-mono": "5.3.0",
+		"@fontsource-variable/sora": "5.3.0",
+		"@tanstack/react-query": "5.107.1",
+		"@tanstack/react-router": "1.170.46",
+		"@tanstack/react-router-ssr-query": "1.167.3",
+		"@tanstack/react-start": "1.169.5",
+		"lucide-react": "1.70.0",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
+		"sonner": "2.0.8",
+		"uqr": "0.1.3",
+		"zod": "4.6.7"
+	},
+	"devDependencies": {
+		"@tailwindcss/vite": "4.3.5",
+		"@types/react": "19.3.0",
+		"@types/react-dom": "19.3.0",
+		"@vitejs/plugin-react": "6.3.0",
+		"tailwindcss": "4.3.5",
+		"vite": "8.3.7"
+	}
+}

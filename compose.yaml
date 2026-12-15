@@ -1,0 +1,24 @@
+services:
+  api:
+    image: zyetta/actv:latest
+    restart: unless-stopped
+    environment:
+      PLATFORM_URL: ${PLATFORM_URL:?set PLATFORM_URL to the public https address}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET to a long random string}
+      ALLOW_PGLITE: "1"
+    volumes:
+      - actv-data:/app/.data
+
+  platform:
+    image: zyetta/actv:latest
+    command: ["bun", "apps/platform/server.ts"]
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:3100
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  actv-data:

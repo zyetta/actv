@@ -1,0 +1,26 @@
+{
+	"name": "@actv/api-client",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/auth.ts",
+		"./proxy": "./src/proxy.ts",
+		"./server": "./src/server.ts",
+		"./login-form": "./src/login-form.tsx"
+	},
+	"scripts": {
+		"test": "bun --bun vitest run",
+		"typecheck": "tsc -p ."
+	},
+	"dependencies": {
+		"@better-auth/oauth-provider": "1.7.23",
+		"@actv/api": "workspace:*",
+		"@actv/ui": "workspace:*",
+		"better-auth": "1.7.23",
+		"hono": "4.13.18",
+		"react": "19.3.1"
+	},
+	"devDependencies": {
+		"@types/react": "19.3.0"
+	}
+}

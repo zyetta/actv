@@ -1,0 +1,23 @@
+{
+	"name": "@actv/db",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./testing": "./src/testing.ts"
+	},
+	"scripts": {
+		"test": "bun --bun vitest run",
+		"typecheck": "tsc -p .",
+		"generate": "drizzle-kit generate"
+	},
+	"dependencies": {
+		"@electric-sql/pglite": "0.5.16",
+		"drizzle-orm": "0.45.4",
+		"pg-boss": "12.38.1",
+		"postgres": "4.1.0"
+	},
+	"devDependencies": {
+		"drizzle-kit": "0.31.11"
+	}
+}

@@ -1,0 +1,10 @@
+.superpowers/
+node_modules/
+.data/
+.output/
+.vinxi/
+.tanstack/
+dist/
+*.tsbuildinfo
+.env
+.claude/worktrees/

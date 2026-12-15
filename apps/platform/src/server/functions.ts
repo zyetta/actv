@@ -1,0 +1,19 @@
+import type { SessionUser } from "@actv/api-client";
+import { apiUrl } from "@actv/api-client/proxy";
+import { themeFromCookie } from "@actv/ui/theme";
+import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeader } from "@tanstack/react-start/server";
+
+export const getShell = createServerFn({ method: "GET" }).handler(async () => {
+	const cookie = getRequestHeader("cookie");
+	const response = await fetch(`${apiUrl()}/api/auth/get-session`, {
+		headers: cookie ? { cookie } : {},
+	});
+	const session = response.ok
+		? ((await response.json()) as { user: SessionUser } | null)
+		: null;
+	return {
+		theme: themeFromCookie(cookie),
+		user: session?.user ?? null,
+	};
+});
