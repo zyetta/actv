@@ -92,32 +92,29 @@ export function AccountForm({
 								required
 							/>
 						</Field>
-						<Field className="grid grid-cols-2 gap-4">
-							<Field>
-								<FieldLabel htmlFor="password">
-									Password ({MIN_PASSWORD}+ characters)
-								</FieldLabel>
-								<Input
-									id="password"
-									name="password"
-									type="password"
-									autoComplete="new-password"
-									minLength={MIN_PASSWORD}
-									required
-								/>
-							</Field>
-							<Field>
-								<FieldLabel htmlFor="confirm-password">
-									Confirm password
-								</FieldLabel>
-								<Input
-									id="confirm-password"
-									name="confirm-password"
-									type="password"
-									autoComplete="new-password"
-									required
-								/>
-							</Field>
+						<Field>
+							<FieldLabel htmlFor="password">Password</FieldLabel>
+							<Input
+								id="password"
+								name="password"
+								type="password"
+								autoComplete="new-password"
+								placeholder={`${MIN_PASSWORD}+ characters`}
+								minLength={MIN_PASSWORD}
+								required
+							/>
+						</Field>
+						<Field>
+							<FieldLabel htmlFor="confirm-password">
+								Confirm password
+							</FieldLabel>
+							<Input
+								id="confirm-password"
+								name="confirm-password"
+								type="password"
+								autoComplete="new-password"
+								required
+							/>
 						</Field>
 						{after}
 						{error ? <FieldError>{error}</FieldError> : null}
