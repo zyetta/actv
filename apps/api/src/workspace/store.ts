@@ -26,7 +26,7 @@ export interface CommitMeta {
 }
 
 export interface WorkspaceStore {
-	init(workspaceId: string): Promise<void>;
+	lock<T>(workspaceIds: string[], fn: () => Promise<T>): Promise<T>;
 	list(workspaceId: string): Promise<StoredFile[]>;
 	read(workspaceId: string, path: string): Promise<Uint8Array | undefined>;
 	commit(

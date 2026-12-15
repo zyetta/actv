@@ -1,6 +1,5 @@
 import type { Caller } from "../caller.ts";
 import type { Services } from "../context.ts";
-import { withLocks } from "../workspace/lock.ts";
 import { lastReads, type ReadRow, recordReads } from "../workspace/reads.ts";
 import { type Change, hashOf } from "../workspace/store.ts";
 import type { Workspace } from "../workspace/workspaces.ts";
@@ -73,7 +72,7 @@ export async function applyStaged(
 	}));
 	const ids = [...new Set(pending.map((p) => p.ws.id))];
 
-	await withLocks(ids, async () => {
+	await store.lock(ids, async () => {
 		for (const change of pending) {
 			if (change.path === "AGENTS.md") {
 				result.rejected.push({

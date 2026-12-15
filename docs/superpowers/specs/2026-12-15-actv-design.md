@@ -154,7 +154,7 @@ The server instructions sent to every client say: before answering anything abou
 - **Changed-since-read check:** the file system layer records each file's content hash when a client reads it. A write to a file whose hash has changed since that client's last read is rejected, and the error returns the current content so the agent can merge. Writing to an existing file the client has never read is rejected the same way. `mv` and `rm` count as writes to the files they move or remove (my calls).
 - **One call, one change:** each `bash` call's writes are staged and applied together when the call ends. If any write is rejected, none of them apply, and the call fails with the reason (my call).
 - **History:** after each MCP call that changed files, the server records one version entry for the workspace, with the user, the client name and a summary (`claude-desktop: save handover pricing-import`). Writes within a workspace are serialised by a lock.
-- History is a storage-layer interface. The v1 implementation is an internal git repository per workspace, invisible to the user (my call). Shared workspace history is never rewritten. Private workspace history is cut back when files expire, so expired content really is gone.
+- History is a storage-layer interface. Files and every version of them live in Postgres beside the rest of the data, so the API keeps nothing on its own disk and one database backup covers everything. Writes to a workspace take a Postgres advisory lock, so several API instances can serve one database. Shared workspace history is never rewritten. Private workspace history is cut back when files expire, so expired content really is gone.
 
 ### Storage
 
@@ -199,7 +199,7 @@ No file browser or editor.
 
 ## Milestones
 
-1. **Core:** repo from template, `WorkspaceStore` on disk with internal git history, `just-bash` file system with isolation and the changed-since-read check, the three tools, auth with first-run setup. Works locally from Claude Code.
+1. **Core:** repo from template, `WorkspaceStore` in Postgres with version history, `just-bash` file system with isolation and the changed-since-read check, the three tools, auth with first-run setup. Works locally from Claude Code.
 2. **Deployed:** image published and running on a public HTTPS address; claude.ai connector added. A handover saved from the Claude phone app shows up in Claude Code's next `context` call.
 3. **Saving without being asked:** 20 test tasks across claude.ai, Desktop and Claude Code. `context` is called before workspace-related answers, and `save` for finished outputs, in at least 18 of 20 each. Tune the server instructions until that holds.
 4. **Mirror and UI polish:** push-only mirror with layered ignore rules and frequency; history and restore in the UI.
