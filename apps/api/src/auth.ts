@@ -108,6 +108,9 @@ export function createAuth(
 		appName: "actv",
 		baseURL: origins.platform,
 		trustedOrigins: [origins.platform],
+		...(env.ACTV_TRUST_CLOUDFLARE === "1"
+			? { advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } } }
+			: {}),
 		database: drizzleAdapter(database.db, { provider: "pg", schema }),
 		session: { expiresIn: 30 * 24 * HOUR },
 		emailAndPassword: {
