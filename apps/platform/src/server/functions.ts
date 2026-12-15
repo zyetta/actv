@@ -6,8 +6,13 @@ import { getRequestHeader } from "@tanstack/react-start/server";
 
 export const getShell = createServerFn({ method: "GET" }).handler(async () => {
 	const cookie = getRequestHeader("cookie");
+	const clientIp = getRequestHeader("cf-connecting-ip");
 	const response = await fetch(`${apiUrl()}/api/auth/get-session`, {
-		headers: cookie ? { cookie } : {},
+		headers: {
+			...(cookie ? { cookie } : {}),
+			// Without the visitor's IP, the api's rate limiter puts every page render in one shared bucket.
+			...(clientIp ? { "cf-connecting-ip": clientIp } : {}),
+		},
 	});
 	const session = response.ok
 		? ((await response.json()) as { user: SessionUser } | null)
