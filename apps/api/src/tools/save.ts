@@ -137,7 +137,7 @@ export async function saveDocument(
 			{
 				source: caller.source,
 				author: caller.userName,
-				summary: `save ${input.kind} ${slug}`,
+				summary: `saved ${input.kind} ${path}`,
 			},
 		);
 		return {

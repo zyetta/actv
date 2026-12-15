@@ -49,15 +49,15 @@ picked_up_by: ""
 test("history shows the save that created the workspace", async () => {
 	const result = await run("history /acme/shared");
 	expect(result.text).toMatch(
-		/^[0-9a-f]{7} \S+ actv via actv create workspace$/m,
+		/^[0-9a-f]{7} \S+ \/acme\/shared actv via actv: created workspace$/m,
 	);
 });
 
 test("history with no path covers every workspace", async () => {
 	await run("echo x > /acme/shared/a.md");
 	const text = (await run("history")).text;
-	expect(text).toContain("Owner via claude-code echo x > /acme/shared/a.md");
-	expect(text.match(/create workspace/g)).toHaveLength(2);
+	expect(text).toContain("/acme/shared Owner via claude-code: saved a.md");
+	expect(text.match(/created workspace/g)).toHaveLength(2);
 });
 
 test("restore brings back the previous content", async () => {

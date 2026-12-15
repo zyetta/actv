@@ -126,6 +126,8 @@ test("save to a new workspace name creates it as a shared workspace", async () =
 		kind: "note",
 	});
 	expect(plain.path).toBe("/acme/research/notes/import-plan.md");
+	const [entry] = await h.services.store.history(plain.workspace.id);
+	expect(entry?.summary).toBe("saved note notes/import-plan.md");
 });
 
 test("save refuses an org you are not in", async () => {

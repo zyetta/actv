@@ -8,10 +8,12 @@ import { saveDocument } from "./save.ts";
 
 let h: Awaited<ReturnType<typeof harness>>;
 let caller: Caller;
+let orgId: string;
 
 beforeEach(async () => {
 	h = await harness();
 	const owner = await h.setupOwner();
+	orgId = owner.orgId;
 	await createWorkspace(h.services.database.db, h.services.store, owner.orgId, {
 		name: "shared",
 		description: "Team work",
@@ -76,4 +78,15 @@ test("context skips handovers with unreadable frontmatter", async () => {
 		text.split("## Open handovers")[1]?.split("## Recent changes")[0] ?? "";
 	expect(handovers).toContain("Good (from");
 	expect(handovers).not.toContain("bad.md");
+});
+
+test("a workspace without a description says so", async () => {
+	await createWorkspace(h.services.database.db, h.services.store, orgId, {
+		name: "bare",
+		description: "",
+	});
+	const text = await buildContext(h.services, caller, {});
+	expect(text).toContain(
+		"/acme/bare - (no description; set one with describe)",
+	);
 });
