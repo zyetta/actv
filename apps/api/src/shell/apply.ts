@@ -58,6 +58,76 @@ async function pendingChanges(
 	return { pending, discarded };
 }
 
+export interface Label {
+	verb: string;
+	suffix?: string;
+}
+
+const LISTED = 3;
+
+function listed(items: string[]): string {
+	const shown = items.slice(0, LISTED).join(", ");
+	return items.length > LISTED
+		? `${shown} and ${items.length - LISTED} more`
+		: shown;
+}
+
+// Readers of history want what changed in this workspace, not the command that ran.
+function describeChanges(
+	pending: Pending[],
+	fs: StagingFs,
+	labels: Map<string, Label>,
+): Map<string, string> {
+	const hashOfPending = (p: Pending) => (p.content ? hashOf(p.content) : null);
+	const groups = new Map<string, Map<string, string[]>>();
+	const add = (wsId: string, verb: string, item: string) => {
+		const verbs = groups.get(wsId) ?? new Map<string, string[]>();
+		groups.set(wsId, verbs);
+		verbs.set(verb, [...(verbs.get(verb) ?? []), item]);
+	};
+	for (const change of pending) {
+		const label = labels.get(change.virtual);
+		if (label) {
+			add(change.ws.id, label.verb, `${change.path}${label.suffix ?? ""}`);
+			continue;
+		}
+		const before = fs.original.get(change.virtual);
+		if (!change.content) {
+			const to = pending.find(
+				(p) =>
+					p.virtual !== change.virtual &&
+					before &&
+					hashOfPending(p) === before.hash,
+			);
+			if (!to) add(change.ws.id, "removed", change.path);
+			else if (to.ws.id === change.ws.id)
+				add(change.ws.id, "moved", `${change.path} to ${to.path}`);
+			else add(change.ws.id, "moved", `${change.path} to ${to.virtual}`);
+			continue;
+		}
+		const hash = hashOfPending(change);
+		const from = before
+			? undefined
+			: pending.find(
+					(p) => !p.content && fs.original.get(p.virtual)?.hash === hash,
+				);
+		if (from?.ws.id === change.ws.id) continue;
+		if (from)
+			add(
+				change.ws.id,
+				"moved in",
+				`${change.path} from /${from.ws.orgSlug}/${from.ws.name}`,
+			);
+		else add(change.ws.id, before ? "edited" : "saved", change.path);
+	}
+	return new Map(
+		[...groups].map(([wsId, verbs]) => [
+			wsId,
+			[...verbs].map(([verb, items]) => `${verb} ${listed(items)}`).join("; "),
+		]),
+	);
+}
+
 // A folder made directly under an org the caller belongs to becomes a shared workspace, like the New workspace button.
 async function createNewWorkspaces(
 	services: Pick<Services, "database" | "store">,
@@ -103,7 +173,7 @@ export async function applyStaged(
 	caller: Caller,
 	fs: StagingFs,
 	workspaces: Workspace[],
-	summary: string,
+	labels: Map<string, Label> = new Map(),
 ): Promise<ApplyResult> {
 	const { db } = services.database;
 	const { store } = services;
@@ -192,11 +262,12 @@ export async function applyStaged(
 				orgId: change.ws.orgId,
 			});
 		}
+		const summaries = describeChanges(pending, fs, labels);
 		for (const [workspaceId, changes] of byWorkspace)
 			await store.commit(workspaceId, changes, {
 				source: caller.source,
 				author: caller.userName,
-				summary,
+				summary: summaries.get(workspaceId) ?? "changed files",
 			});
 	});
 	await recordReads(db, loadedReads);

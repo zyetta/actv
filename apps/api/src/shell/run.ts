@@ -4,7 +4,7 @@ import type { Services } from "../context.ts";
 import { scratchDays } from "../workspace/expiry.ts";
 import { recordReads } from "../workspace/reads.ts";
 import { visibleWorkspaces, type Workspace } from "../workspace/workspaces.ts";
-import { applyStaged } from "./apply.ts";
+import { applyStaged, type Label } from "./apply.ts";
 import { shellCommands } from "./commands.ts";
 import { StagingFs } from "./staging-fs.ts";
 
@@ -16,6 +16,7 @@ export type CommandFactory = (
 	services: Pick<Services, "database" | "store">,
 	caller: Caller,
 	workspaces: Workspace[],
+	labels: Map<string, Label>,
 ) => CustomCommand[];
 
 export const PRIVATE_WARNING = (days: number) =>
@@ -37,6 +38,7 @@ export async function runBash(
 		caller.userId,
 	);
 	const fs = await StagingFs.open(services.store, workspaces);
+	const labels = new Map<string, Label>();
 	const bash = new Bash({
 		fs,
 		cwd: "/",
@@ -44,7 +46,7 @@ export async function runBash(
 			maxExecutionTimeMs: limits.timeMs ?? SHELL_TIME_MS,
 			maxOutputSize: SHELL_OUTPUT_BYTES,
 		},
-		customCommands: commands(services, caller, workspaces),
+		customCommands: commands(services, caller, workspaces, labels),
 	});
 	fs.startTracking();
 	const result = await bash.exec(command);
@@ -66,8 +68,7 @@ export async function runBash(
 		return { text: lines.join("\n"), isError: true };
 	}
 
-	const summary = (command.split("\n")[0] ?? "").slice(0, 80);
-	const applied = await applyStaged(services, caller, fs, workspaces, summary);
+	const applied = await applyStaged(services, caller, fs, workspaces, labels);
 	for (const root of applied.created) lines.push(`[created] ${root}`);
 	for (const change of applied.applied)
 		lines.push(
@@ -86,7 +87,9 @@ export async function runBash(
 		lines.push(
 			"[note] Nothing from this command was saved. Read the files again, merge, and retry.",
 		);
-	const privateChange = applied.applied.find((a) => a.private);
+	const privateChange = applied.applied.find(
+		(a) => a.private && a.kind === "write",
+	);
 	if (privateChange)
 		lines.push(
 			PRIVATE_WARNING(

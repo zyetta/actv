@@ -89,7 +89,7 @@ export async function createWorkspace(
 			path,
 			content: encoder.encode(text),
 		})),
-		{ source: "actv", author: "actv", summary: "create workspace" },
+		{ source: "actv", author: "actv", summary: "created workspace" },
 	);
 	return byId(db, id);
 }

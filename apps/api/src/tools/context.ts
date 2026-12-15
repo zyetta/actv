@@ -78,7 +78,7 @@ export async function buildContext(
 				"Workspaces",
 				visible.map(
 					(ws) =>
-						`${root(ws)} - ${ws.description}${ws.private ? " (private)" : ""}`,
+						`${root(ws)} - ${ws.description || "(no description; set one with describe)"}${ws.private ? " (private)" : ""}`,
 				),
 			),
 			section("Open handovers", await openHandovers(deps, visible)),

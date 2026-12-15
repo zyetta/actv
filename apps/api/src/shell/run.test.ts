@@ -214,3 +214,89 @@ test("a file straight under the org root is still discarded", async () => {
 	const result = await run(a, "echo x > /acme/loose.md");
 	expect(result.text).toContain("[discarded] /acme/loose.md");
 });
+
+async function summaries(name: string) {
+	const ws = (await visibleWorkspaces(h.services.database.db, owner.id)).find(
+		(w) => w.name === name,
+	);
+	if (!ws) throw new Error(`no workspace ${name}`);
+	return (await h.services.store.history(ws.id)).map((e) => e.summary);
+}
+
+test("history describes what changed, not the command that ran", async () => {
+	await run(a, 'L=$(echo hi) && echo "$L" > /acme/shared/a.md');
+	await run(
+		a,
+		"cat /acme/shared/a.md > /dev/null; echo more >> /acme/shared/a.md",
+	);
+	await run(a, "cat /acme/shared/a.md > /dev/null; rm /acme/shared/a.md");
+	expect((await summaries("shared")).slice(0, 3)).toEqual([
+		"removed a.md",
+		"edited a.md",
+		"saved a.md",
+	]);
+});
+
+test("a move between workspaces is described on both sides", async () => {
+	await run(a, "echo plan > /acme/owner/plan.md");
+	await run(
+		a,
+		"cat /acme/owner/plan.md > /dev/null; mv /acme/owner/plan.md /acme/shared/plan.md",
+	);
+	expect((await summaries("owner"))[0]).toBe(
+		"moved plan.md to /acme/shared/plan.md",
+	);
+	expect((await summaries("shared"))[0]).toBe(
+		"moved in plan.md from /acme/owner",
+	);
+});
+
+test("a move inside one workspace is one entry", async () => {
+	await run(a, "echo x > /acme/shared/a.md");
+	await run(
+		a,
+		"cat /acme/shared/a.md > /dev/null; mkdir -p /acme/shared/notes && mv /acme/shared/a.md /acme/shared/notes/a.md",
+	);
+	expect((await summaries("shared"))[0]).toBe("moved a.md to notes/a.md");
+});
+
+test("many changes are summarised", async () => {
+	await run(a, "for n in 1 2 3 4 5; do echo $n > /acme/shared/f$n.md; done");
+	expect((await summaries("shared"))[0]).toBe(
+		"saved f1.md, f2.md, f3.md and 2 more",
+	);
+});
+
+test("handover pickup is labelled as such", async () => {
+	await h.services.store.commit(
+		(await visibleWorkspaces(h.services.database.db, owner.id)).find(
+			(w) => w.name === "shared",
+		)?.id ?? "",
+		[
+			{
+				kind: "write",
+				path: "handovers/h.md",
+				content: new TextEncoder().encode(
+					"---\ntype: handover\nstatus: open\n---\nbody\n",
+				),
+			},
+		],
+		{ source: "test", author: "T", summary: "seed" },
+	);
+	await run(a, "handover pickup /acme/shared/handovers/h.md");
+	expect((await summaries("shared"))[0]).toBe(
+		"picked up handover handovers/h.md",
+	);
+});
+
+test("describe sets a workspace's description", async () => {
+	const result = await run(
+		a,
+		'describe /acme/shared "Product notes and handovers"',
+	);
+	expect(result.isError).toBe(false);
+	const ws = (await visibleWorkspaces(h.services.database.db, owner.id)).find(
+		(w) => w.name === "shared",
+	);
+	expect(ws?.description).toBe("Product notes and handovers");
+});
