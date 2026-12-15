@@ -2,7 +2,8 @@ import type { SessionUser } from "@actv/api-client";
 import { apiUrl } from "@actv/api-client/proxy";
 import { themeFromCookie } from "@actv/ui/theme";
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestHeader } from "@tanstack/react-start/server";
+import { getRequest, getRequestHeader } from "@tanstack/react-start/server";
+import { requestOrigin } from "#/server/origin.ts";
 
 export const getShell = createServerFn({ method: "GET" }).handler(async () => {
 	const cookie = getRequestHeader("cookie");
@@ -20,6 +21,7 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
 	return {
 		theme: themeFromCookie(cookie),
 		user: session?.user ?? null,
+		origin: requestOrigin(getRequest()),
 		turnstileSiteKey: process.env.TURNSTILE_SITE_KEY?.trim() || null,
 	};
 });

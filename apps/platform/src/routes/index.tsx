@@ -2,6 +2,8 @@ import { authClient } from "@actv/api-client";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
+import { AppShell } from "#/components/app-shell.tsx";
+import { Landing, landingHead } from "#/components/landing.tsx";
 import { LoadingRows } from "#/components/loading-rows.tsx";
 import { NewWorkspaceDialog } from "#/components/new-workspace-dialog.tsx";
 import { NoOrg } from "#/components/no-org.tsx";
@@ -10,10 +12,26 @@ import { AccessMark, PathHero } from "#/components/path-hero.tsx";
 
 const PAGE_SIZE = 10;
 
-export const Route = createFileRoute("/_app/")({
+export const Route = createFileRoute("/")({
 	validateSearch: z.object({ page: z.coerce.number().int().min(1).optional() }),
-	component: Workspaces,
+	loader: ({ context }) => ({
+		user: context.shell.user,
+		origin: context.shell.origin,
+	}),
+	head: ({ loaderData }) =>
+		loaderData && !loaderData.user ? landingHead(loaderData.origin) : {},
+	component: Home,
 });
+
+function Home() {
+	const { user, origin } = Route.useLoaderData();
+	if (!user) return <Landing origin={origin} />;
+	return (
+		<AppShell user={user}>
+			<Workspaces />
+		</AppShell>
+	);
+}
 
 interface WorkspaceRow {
 	id: string;
