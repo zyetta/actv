@@ -2,7 +2,11 @@ import type { Caller } from "../caller.ts";
 import type { Services } from "../context.ts";
 import { lastReads, type ReadRow, recordReads } from "../workspace/reads.ts";
 import { type Change, hashOf } from "../workspace/store.ts";
-import type { Workspace } from "../workspace/workspaces.ts";
+import {
+	createWorkspace,
+	type Workspace,
+	WorkspaceNameError,
+} from "../workspace/workspaces.ts";
 import { locate, type StagingFs } from "./staging-fs.ts";
 
 export interface ApplyResult {
@@ -14,6 +18,7 @@ export interface ApplyResult {
 	}[];
 	rejected: { virtual: string; reason: string; current?: string }[];
 	discarded: string[];
+	created: string[];
 }
 
 interface Pending {
@@ -53,6 +58,46 @@ async function pendingChanges(
 	return { pending, discarded };
 }
 
+// A folder made directly under an org the caller belongs to becomes a shared workspace, like the New workspace button.
+async function createNewWorkspaces(
+	services: Pick<Services, "database" | "store">,
+	fs: StagingFs,
+	workspaces: Workspace[],
+): Promise<{ created: string[]; refused: ApplyResult["rejected"] }> {
+	const orgs = new Map(workspaces.map((w) => [w.orgSlug, w.orgId]));
+	const all = fs.getAllPaths();
+	const wanted = new Map<string, { orgId: string; name: string }>();
+	for (const touched of fs.touched())
+		for (const path of [
+			touched,
+			...all.filter((p) => p.startsWith(`${touched}/`)),
+		]) {
+			if (locate(path, workspaces) || !(await fs.exists(path))) continue;
+			const [, orgSlug = "", name = "", ...rest] = path.split("/");
+			const orgId = orgs.get(orgSlug);
+			if (!orgId || !name) continue;
+			if (rest.length === 0 && !(await fs.stat(path)).isDirectory) continue;
+			wanted.set(`/${orgSlug}/${name}`, { orgId, name });
+		}
+	const created: string[] = [];
+	const refused: ApplyResult["rejected"] = [];
+	for (const [root, { orgId, name }] of wanted) {
+		try {
+			workspaces.push(
+				await createWorkspace(services.database.db, services.store, orgId, {
+					name,
+					description: "",
+				}),
+			);
+			created.push(root);
+		} catch (error) {
+			if (!(error instanceof WorkspaceNameError)) throw error;
+			refused.push({ virtual: root, reason: error.message });
+		}
+	}
+	return { created, refused };
+}
+
 export async function applyStaged(
 	services: Pick<Services, "database" | "store">,
 	caller: Caller,
@@ -62,8 +107,20 @@ export async function applyStaged(
 ): Promise<ApplyResult> {
 	const { db } = services.database;
 	const { store } = services;
+	const { created, refused } = await createNewWorkspaces(
+		services,
+		fs,
+		workspaces,
+	);
 	const { pending, discarded } = await pendingChanges(fs, workspaces);
-	const result: ApplyResult = { applied: [], rejected: [], discarded };
+	const result: ApplyResult = {
+		applied: [],
+		rejected: [...refused],
+		discarded: discarded.filter(
+			(path) => !refused.some((r) => path.startsWith(`${r.virtual}/`)),
+		),
+		created,
+	};
 	const loadedReads: ReadRow[] = [...fs.loaded.values()].map((f) => ({
 		workspaceId: f.workspaceId,
 		path: f.path,

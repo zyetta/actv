@@ -5,14 +5,18 @@ import { withFrontmatter } from "../frontmatter.ts";
 import { slugify } from "../owner.ts";
 import { PRIVATE_WARNING } from "../shell/run.ts";
 import { scratchDays } from "../workspace/expiry.ts";
-import { visibleWorkspaces, type Workspace } from "../workspace/workspaces.ts";
-import { resolveWorkspace } from "./resolve.ts";
+import {
+	createWorkspace,
+	visibleWorkspaces,
+	type Workspace,
+} from "../workspace/workspaces.ts";
+import { resolveWorkspace, UnknownWorkspaceError } from "./resolve.ts";
 
 export const saveInput = z.object({
 	workspace: z
 		.string()
 		.describe(
-			"Workspace name, or org/workspace when the name exists in several orgs",
+			"Workspace name, or org/workspace when the name exists in several orgs. A new name creates a shared workspace in that org",
 		),
 	kind: z.enum(["output", "handover", "note"]),
 	title: z.string().trim().min(1),
@@ -42,15 +46,54 @@ function folderAndBase(
 	return [kind === "output" ? "outputs" : "handovers", `${today()}-${slug}`];
 }
 
+async function workspaceFor(
+	services: Pick<Services, "database" | "store">,
+	caller: Caller,
+	requested: string,
+): Promise<{ workspace: Workspace; created: boolean }> {
+	const visible = await visibleWorkspaces(services.database.db, caller.userId);
+	try {
+		return { workspace: resolveWorkspace(visible, requested), created: false };
+	} catch (error) {
+		if (!(error instanceof UnknownWorkspaceError)) throw error;
+		const parts = requested
+			.trim()
+			.replace(/^\/+|\/+$/g, "")
+			.split("/");
+		const orgs = [...new Map(visible.map((w) => [w.orgSlug, w.orgId]))];
+		const [org] =
+			parts.length === 2
+				? orgs.filter(([slug]) => slug === parts[0])
+				: parts.length === 1 && orgs.length === 1
+					? orgs
+					: [];
+		const name = parts.at(-1);
+		if (!org || !name) throw error;
+		const workspace = await createWorkspace(
+			services.database.db,
+			services.store,
+			org[1],
+			{ name, description: "" },
+		);
+		return { workspace, created: true };
+	}
+}
+
 export async function saveDocument(
 	services: Pick<Services, "database" | "store">,
 	caller: Caller,
 	input: SaveInput,
-): Promise<{ path: string; workspace: Workspace; warning?: string }> {
+): Promise<{
+	path: string;
+	workspace: Workspace;
+	created: boolean;
+	warning?: string;
+}> {
 	const { db } = services.database;
 	const { store } = services;
-	const workspace = resolveWorkspace(
-		await visibleWorkspaces(db, caller.userId),
+	const { workspace, created } = await workspaceFor(
+		services,
+		caller,
 		input.workspace,
 	);
 	const slug = slugify(input.title) || "untitled";
@@ -100,6 +143,7 @@ export async function saveDocument(
 		return {
 			path: `/${workspace.orgSlug}/${workspace.name}/${path}`,
 			workspace,
+			created,
 			...(workspace.private
 				? { warning: PRIVATE_WARNING(await scratchDays(db, workspace.orgId)) }
 				: {}),

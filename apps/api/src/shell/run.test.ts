@@ -173,3 +173,44 @@ test("mv from a private workspace into a shared one moves the file", async () =>
 	expect(await stored("shared", "d.md")).toBe("draft\n");
 	expect(await stored("owner", "d.md")).toBeUndefined();
 });
+
+test("mkdir at the org level creates a shared workspace", async () => {
+	const result = await run(a, "mkdir /acme/projects");
+	expect(result.isError).toBe(false);
+	expect(result.text).toContain("[created] /acme/projects");
+	const ws = (await visibleWorkspaces(h.services.database.db, owner.id)).find(
+		(w) => w.name === "projects",
+	);
+	expect(ws?.private).toBe(false);
+	expect(await stored("projects", "AGENTS.md")).toBeTruthy();
+});
+
+test("moving a private file into a new org folder creates the workspace and shares it", async () => {
+	await run(a, "echo plan > /acme/owner/plan.md");
+	const result = await run(
+		a,
+		"cat /acme/owner/plan.md > /dev/null; mkdir -p /acme/actv/handovers && mv /acme/owner/plan.md /acme/actv/handovers/",
+	);
+	expect(result.isError).toBe(false);
+	expect(result.text).toContain("[created] /acme/actv");
+	expect(await stored("actv", "handovers/plan.md")).toBe("plan\n");
+	expect(await stored("owner", "plan.md")).toBeUndefined();
+});
+
+test("a folder name that can't be a workspace is refused", async () => {
+	const result = await run(
+		a,
+		"mkdir -p /acme/Bad_Name && echo x > /acme/Bad_Name/a.md",
+	);
+	expect(result.text).toContain("[rejected] /acme/Bad_Name");
+	expect(
+		(await visibleWorkspaces(h.services.database.db, owner.id)).map(
+			(w) => w.name,
+		),
+	).not.toContain("Bad_Name");
+});
+
+test("a file straight under the org root is still discarded", async () => {
+	const result = await run(a, "echo x > /acme/loose.md");
+	expect(result.text).toContain("[discarded] /acme/loose.md");
+});
