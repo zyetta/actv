@@ -11,9 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as ConsentRouteImport } from './routes/consent'
+import { Route as ForgotRouteImport } from './routes/forgot'
 import { Route as HealthzRouteImport } from './routes/healthz'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as SetupRouteImport } from './routes/setup'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ResetRouteImport } from './routes/reset'
+import { Route as SignupRouteImport } from './routes/signup'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppConnectRouteImport } from './routes/_app/connect'
 import { Route as AppMembersRouteImport } from './routes/_app/members'
@@ -31,6 +35,11 @@ const ConsentRoute = ConsentRouteImport.update({
   path: '/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForgotRoute = ForgotRouteImport.update({
+  id: '/forgot',
+  path: '/forgot',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HealthzRoute = HealthzRouteImport.update({
   id: '/healthz',
   path: '/healthz',
@@ -41,9 +50,24 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SetupRoute = SetupRouteImport.update({
-  id: '/setup',
-  path: '/setup',
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetRoute = ResetRouteImport.update({
+  id: '/reset',
+  path: '/reset',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -85,9 +109,13 @@ const AppWNameRoute = AppWNameRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/consent': typeof ConsentRoute
+  '/forgot': typeof ForgotRoute
   '/healthz': typeof HealthzRoute
   '/login': typeof LoginRoute
-  '/setup': typeof SetupRoute
+  '/privacy': typeof PrivacyRoute
+  '/reset': typeof ResetRoute
+  '/signup': typeof SignupRoute
+  '/terms': typeof TermsRoute
   '/connect': typeof AppConnectRoute
   '/members': typeof AppMembersRoute
   '/invite/$id': typeof InviteIdRoute
@@ -97,9 +125,13 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/consent': typeof ConsentRoute
+  '/forgot': typeof ForgotRoute
   '/healthz': typeof HealthzRoute
   '/login': typeof LoginRoute
-  '/setup': typeof SetupRoute
+  '/privacy': typeof PrivacyRoute
+  '/reset': typeof ResetRoute
+  '/signup': typeof SignupRoute
+  '/terms': typeof TermsRoute
   '/connect': typeof AppConnectRoute
   '/members': typeof AppMembersRoute
   '/invite/$id': typeof InviteIdRoute
@@ -112,9 +144,13 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/consent': typeof ConsentRoute
+  '/forgot': typeof ForgotRoute
   '/healthz': typeof HealthzRoute
   '/login': typeof LoginRoute
-  '/setup': typeof SetupRoute
+  '/privacy': typeof PrivacyRoute
+  '/reset': typeof ResetRoute
+  '/signup': typeof SignupRoute
+  '/terms': typeof TermsRoute
   '/_app/connect': typeof AppConnectRoute
   '/_app/members': typeof AppMembersRoute
   '/invite/$id': typeof InviteIdRoute
@@ -128,9 +164,13 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/consent'
+    | '/forgot'
     | '/healthz'
     | '/login'
-    | '/setup'
+    | '/privacy'
+    | '/reset'
+    | '/signup'
+    | '/terms'
     | '/connect'
     | '/members'
     | '/invite/$id'
@@ -140,9 +180,13 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/consent'
+    | '/forgot'
     | '/healthz'
     | '/login'
-    | '/setup'
+    | '/privacy'
+    | '/reset'
+    | '/signup'
+    | '/terms'
     | '/connect'
     | '/members'
     | '/invite/$id'
@@ -154,9 +198,13 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/consent'
+    | '/forgot'
     | '/healthz'
     | '/login'
-    | '/setup'
+    | '/privacy'
+    | '/reset'
+    | '/signup'
+    | '/terms'
     | '/_app/connect'
     | '/_app/members'
     | '/invite/$id'
@@ -169,9 +217,13 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   ConsentRoute: typeof ConsentRoute
+  ForgotRoute: typeof ForgotRoute
   HealthzRoute: typeof HealthzRoute
   LoginRoute: typeof LoginRoute
-  SetupRoute: typeof SetupRoute
+  PrivacyRoute: typeof PrivacyRoute
+  ResetRoute: typeof ResetRoute
+  SignupRoute: typeof SignupRoute
+  TermsRoute: typeof TermsRoute
   InviteIdRoute: typeof InviteIdRoute
 }
 
@@ -191,6 +243,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forgot': {
+      id: '/forgot'
+      path: '/forgot'
+      fullPath: '/forgot'
+      preLoaderRoute: typeof ForgotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/healthz': {
       id: '/healthz'
       path: '/healthz'
@@ -205,11 +264,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/setup': {
-      id: '/setup'
-      path: '/setup'
-      fullPath: '/setup'
-      preLoaderRoute: typeof SetupRouteImport
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset': {
+      id: '/reset'
+      path: '/reset'
+      fullPath: '/reset'
+      preLoaderRoute: typeof ResetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -287,20 +367,15 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   ConsentRoute: ConsentRoute,
+  ForgotRoute: ForgotRoute,
   HealthzRoute: HealthzRoute,
   LoginRoute: LoginRoute,
-  SetupRoute: SetupRoute,
+  PrivacyRoute: PrivacyRoute,
+  ResetRoute: ResetRoute,
+  SignupRoute: SignupRoute,
+  TermsRoute: TermsRoute,
   InviteIdRoute: InviteIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}

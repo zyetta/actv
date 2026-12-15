@@ -15,5 +15,6 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
 	return {
 		theme: themeFromCookie(cookie),
 		user: session?.user ?? null,
+		turnstileSiteKey: process.env.TURNSTILE_SITE_KEY?.trim() || null,
 	};
 });

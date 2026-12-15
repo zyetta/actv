@@ -1,5 +1,4 @@
 import type { Auth } from "./auth.ts";
-import { isSafeOrgSlug } from "./workspace/workspaces.ts";
 
 export interface OwnerInput {
 	email: string;
@@ -14,11 +13,6 @@ export function slugify(text: string, max = 60): string {
 		.replace(/^-+|-+$/g, "")
 		.slice(0, max)
 		.replace(/-+$/, "");
-}
-
-function ownerSlug(name: string): string {
-	const slug = slugify(name, 36) || "org";
-	return isSafeOrgSlug(slug) ? slug : `${slug}-org`;
 }
 
 export async function saveOwner(
@@ -70,16 +64,4 @@ export async function saveOwner(
 		password: hash,
 	});
 	return { id: created.id, status: "created" };
-}
-
-export async function createOwnerOrg(
-	auth: Auth,
-	userId: string,
-	name: string,
-): Promise<{ id: string }> {
-	const org = await auth.api.createOrganization({
-		body: { name, slug: ownerSlug(name), userId },
-	});
-	if (!org) throw new Error("creating the org returned nothing");
-	return { id: org.id };
 }

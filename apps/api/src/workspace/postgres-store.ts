@@ -3,6 +3,7 @@ import {
 	type Database,
 	fileRevisions,
 	workspaceFiles,
+	workspaces,
 	workspaceVersions,
 } from "@actv/db";
 import {
@@ -22,6 +23,7 @@ import {
 	type CommitMeta,
 	type HistoryEntry,
 	hashOf,
+	StorageFullError,
 	type StoredFile,
 	type WorkspaceStore,
 } from "./store.ts";
@@ -35,9 +37,14 @@ function ancestors(path: string): string[] {
 
 export class PostgresStore implements WorkspaceStore {
 	readonly #database: Database;
+	readonly #orgLimitBytes: number;
 
-	constructor(database: Database) {
+	constructor(
+		database: Database,
+		{ orgLimitBytes = 100_000_000 }: { orgLimitBytes?: number } = {},
+	) {
 		this.#database = database;
+		this.#orgLimitBytes = orgLimitBytes;
 	}
 
 	get #db() {
@@ -94,14 +101,16 @@ export class PostgresStore implements WorkspaceStore {
 					eq(workspaceFiles.path, path),
 				);
 			const touched = new Map<string, Uint8Array | null>();
+			let added = 0;
 			for (const change of ordered) {
 				const [current] = await tx
-					.select({ hash: workspaceFiles.hash })
+					.select({ hash: workspaceFiles.hash, size: workspaceFiles.size })
 					.from(workspaceFiles)
 					.where(here(change.path));
 				if (change.kind === "remove") {
 					if (!current) continue;
 					await tx.delete(workspaceFiles).where(here(change.path));
+					added -= current.size;
 					touched.set(change.path, null);
 					continue;
 				}
@@ -119,9 +128,25 @@ export class PostgresStore implements WorkspaceStore {
 						target: [workspaceFiles.workspaceId, workspaceFiles.path],
 						set: row,
 					});
+				added += change.content.byteLength - (current?.size ?? 0);
 				touched.set(change.path, change.content);
 			}
 			if (touched.size === 0) return undefined;
+			if (added > 0) {
+				const org = tx
+					.select({ orgId: workspaces.orgId })
+					.from(workspaces)
+					.where(eq(workspaces.id, workspaceId));
+				const [usage] = await tx
+					.select({
+						bytes: sql<string>`coalesce(sum(${workspaceFiles.size}), 0)`,
+					})
+					.from(workspaceFiles)
+					.innerJoin(workspaces, eq(workspaces.id, workspaceFiles.workspaceId))
+					.where(inArray(workspaces.orgId, org));
+				if (Number(usage?.bytes ?? 0) > this.#orgLimitBytes)
+					throw new StorageFullError(this.#orgLimitBytes);
+			}
 			for (const [path, content] of touched) {
 				if (!content) continue;
 				const [clash] = await tx

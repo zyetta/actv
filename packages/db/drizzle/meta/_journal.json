@@ -36,6 +36,13 @@
 			"when": 1797357758032,
 			"tag": "0004_workspace_files",
 			"breakpoints": true
+		},
+		{
+			"idx": 5,
+			"version": "7",
+			"when": 1797359345376,
+			"tag": "0005_auth_limits",
+			"breakpoints": true
 		}
 	]
 }

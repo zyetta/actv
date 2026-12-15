@@ -1,8 +1,12 @@
-import { member } from "@actv/db";
+import { member, user as userTable } from "@actv/db";
 import { openTestDatabase } from "@actv/db/testing";
 import { eq } from "drizzle-orm";
 import { createApp } from "../src/app.ts";
-import { type Services, startServices } from "../src/context.ts";
+import {
+	type ServiceOverrides,
+	type Services,
+	startServices,
+} from "../src/context.ts";
 import { urls } from "../src/urls.ts";
 
 export const testUrls = urls({
@@ -16,46 +20,59 @@ export function cookieOf(response: Response) {
 		.join("; ");
 }
 
-export async function harness() {
-	const services: Services = await startServices(openTestDatabase(), testUrls);
+export async function harness(overrides: ServiceOverrides = {}) {
+	const services: Services = await startServices(
+		openTestDatabase(),
+		testUrls,
+		overrides,
+	);
 	const app = createApp(() => Promise.resolve(services));
 
 	async function setupOwner(email = "owner@example.com") {
 		const password = "correct horse battery";
-		const code = services.setup.code;
-		if (!code) throw new Error("setup already done in this harness");
-		const response = await app.request("/api/setup", {
+		const signUp = await app.request("/api/auth/sign-up/email", {
 			method: "POST",
 			headers: {
 				"content-type": "application/json",
 				origin: testUrls.platform,
 			},
-			body: JSON.stringify({
-				code,
-				email,
-				password,
-				name: "Owner",
-				org: "Acme",
-			}),
+			body: JSON.stringify({ email, password, name: "Owner" }),
 		});
-		if (response.status !== 201)
-			throw new Error(`setup ${response.status}: ${await response.text()}`);
-		const { id } = (await response.json()) as { id: string };
-		const signIn = await app.request("/api/auth/sign-in/email", {
+		if (!signUp.ok) throw new Error(`sign-up ${signUp.status}`);
+		const { user } = (await signUp.json()) as { user: { id: string } };
+		let cookie = cookieOf(signUp);
+		if (!cookie.includes("session_token=")) {
+			await services.database.db
+				.update(userTable)
+				.set({ emailVerified: true })
+				.where(eq(userTable.id, user.id));
+			const signIn = await app.request("/api/auth/sign-in/email", {
+				method: "POST",
+				headers: {
+					"content-type": "application/json",
+					origin: testUrls.platform,
+				},
+				body: JSON.stringify({ email, password }),
+			});
+			cookie = cookieOf(signIn);
+		}
+		const created = await app.request("/api/auth/organization/create", {
 			method: "POST",
 			headers: {
 				"content-type": "application/json",
 				origin: testUrls.platform,
+				cookie,
 			},
-			body: JSON.stringify({ email, password }),
+			body: JSON.stringify({ name: "Acme", slug: "acme" }),
 		});
-		if (!signIn.ok) throw new Error(`sign-in ${signIn.status}`);
+		if (!created.ok)
+			throw new Error(`org ${created.status}: ${await created.text()}`);
 		const [membership] = await services.database.db
 			.select({ orgId: member.organizationId })
 			.from(member)
-			.where(eq(member.userId, id));
+			.where(eq(member.userId, user.id));
 		if (!membership) throw new Error("owner has no org");
-		return { id, cookie: cookieOf(signIn), orgId: membership.orgId };
+		return { id: user.id, cookie, orgId: membership.orgId };
 	}
 
 	const json = (body: unknown, headers: Record<string, string> = {}) => ({

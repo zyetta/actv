@@ -107,3 +107,9 @@ export const fileRevisions = pgTable(
 		index("file_revisions_ws_path_idx").on(table.workspaceId, table.path),
 	],
 );
+
+export const authLimits = pgTable("auth_limits", {
+	key: text().primaryKey(),
+	windowStart: timestamp({ withTimezone: true }).notNull(),
+	count: integer().notNull(),
+});

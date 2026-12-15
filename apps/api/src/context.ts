@@ -1,7 +1,10 @@
-import { type Database, openDatabase, user } from "@actv/db";
+import { type Database, member, openDatabase, organization } from "@actv/db";
 import { registerJobs } from "@actv/worker";
+import { count, eq, inArray } from "drizzle-orm";
 import { type Auth, createAuth } from "./auth.ts";
-import { newSetupCode, SetupGate } from "./setup.ts";
+import type { CaptchaVerifier } from "./auth-guard.ts";
+import type { OutboundEmail } from "./email.ts";
+import { resendMailer } from "./mailer.ts";
 import { urls as readUrls, type Urls } from "./urls.ts";
 import { EXPIRE_JOB, expireScratch } from "./workspace/expiry.ts";
 import { PostgresStore } from "./workspace/postgres-store.ts";
@@ -15,16 +18,45 @@ export interface Services {
 	database: Database;
 	auth: Auth;
 	urls: Urls;
-	setup: SetupGate;
 	store: WorkspaceStore;
+}
+
+const AUTH_EMAIL = "auth.email";
+
+export interface ServiceOverrides {
+	sendEmail?: (email: OutboundEmail) => Promise<void>;
+	verifyCaptcha?: CaptchaVerifier;
+}
+
+async function deleteSoleOrgs(db: Database["db"], userId: string) {
+	const mine = db
+		.select({ id: member.organizationId })
+		.from(member)
+		.where(eq(member.userId, userId));
+	const sole = await db
+		.select({ id: member.organizationId })
+		.from(member)
+		.where(inArray(member.organizationId, mine))
+		.groupBy(member.organizationId)
+		.having(eq(count(), 1));
+	if (sole.length === 0) return;
+	await db.delete(organization).where(
+		inArray(
+			organization.id,
+			sole.map((org) => org.id),
+		),
+	);
 }
 
 export async function startServices(
 	database?: Database | Promise<Database>,
 	urls: Urls = readUrls(),
+	overrides: ServiceOverrides = {},
 ): Promise<Services> {
 	const opened = database ? await database : await openDatabase();
-	const store = new PostgresStore(opened);
+	const store = new PostgresStore(opened, {
+		orgLimitBytes: Number(process.env.ACTV_ORG_STORAGE_MB ?? 100) * 1_000_000,
+	});
 	if (!database) {
 		console.info(`api: database ${opened.mode}`);
 		// Two processes must not share one PGlite folder, so locally the worker runs inside api.
@@ -46,28 +78,41 @@ export async function startServices(
 			if (count) console.info(`${EXPIRE_JOB}: removed ${count} scratch files`);
 		});
 	}
-	const setup = new SetupGate(
-		(await opened.db.$count(user)) === 0 ? newSetupCode() : undefined,
-	);
-	if (setup.code)
-		console.info(
-			`actv: first-run setup code ${setup.code}; open ${urls.platform}/setup`,
-		);
+	const mailer = resendMailer();
+	if (!database && mailer) {
+		await opened.boss.createQueue(AUTH_EMAIL);
+		await opened.boss.work<OutboundEmail>(AUTH_EMAIL, async ([job]) => {
+			if (job) await mailer(job.data);
+		});
+	}
+	const sendEmail =
+		overrides.sendEmail ??
+		(mailer
+			? async (email: OutboundEmail) => {
+					// The job holds a sign-in link, so it is kept no longer than any link lives.
+					await opened.boss.send(AUTH_EMAIL, email, {
+						retryLimit: 3,
+						retryDelay: 30,
+						deleteAfterSeconds: 86_400,
+					});
+				}
+			: undefined);
 	return {
 		database: opened,
-		auth: createAuth(
-			opened,
-			urls,
-			process.env,
-			async ({ orgId, user }) => {
+		auth: createAuth(opened, urls, {
+			onJoin: async ({ orgId, user }) => {
 				await ensurePrivateWorkspace(opened.db, store, orgId, user);
 			},
-			async ({ orgId, userId }) => {
+			onLeave: async ({ orgId, userId }) => {
 				await deletePrivateWorkspaces(opened.db, store, orgId, userId);
 			},
-		),
+			onDeleteUser: (userId) => deleteSoleOrgs(opened.db, userId),
+			...(sendEmail ? { sendEmail } : {}),
+			...(overrides.verifyCaptcha
+				? { verifyCaptcha: overrides.verifyCaptcha }
+				: {}),
+		}),
 		urls,
-		setup,
 		store,
 	};
 }

@@ -21,13 +21,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ChevronsUpDown, Plus } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { toast } from "sonner";
-
-const slugOf = (name: string) =>
-	name
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-+|-+$/g, "")
-		.slice(0, 40);
+import { createOrg } from "#/components/org-create.ts";
 
 export function OrgSwitcher() {
 	const orgs = authClient.useListOrganizations();
@@ -50,14 +44,10 @@ export function OrgSwitcher() {
 	async function create(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const name = String(new FormData(event.currentTarget).get("name")).trim();
-		const { data, error } = await authClient.organization.create({
-			name,
-			slug: slugOf(name),
-		});
-		if (error || !data)
-			return void toast.error(error?.message ?? "Could not create the org.");
+		const failure = await createOrg(name);
+		if (failure) return void toast.error(failure);
 		setCreating(false);
-		await choose(data.id);
+		await queryClient.invalidateQueries();
 	}
 
 	return (
