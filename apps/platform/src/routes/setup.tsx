@@ -32,7 +32,8 @@ function Page() {
 							id="code"
 							name="code"
 							autoComplete="off"
-							className="font-mono uppercase"
+							placeholder="Printed in the api log on first start"
+							className="font-mono uppercase placeholder:font-sans placeholder:normal-case"
 							required
 						/>
 					</Field>

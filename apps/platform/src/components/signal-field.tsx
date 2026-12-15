@@ -42,10 +42,34 @@ const FRAGMENTS = [
 	{ radius: 3.3, speed: 0.07, phase: 4.6, tilt: 0.15 },
 ];
 
+type Colors = { glow: string; flare: string; dot: string };
+
+const SHADES = 8;
+
+function paintGrid(
+	canvas: HTMLCanvasElement,
+	width: number,
+	height: number,
+	ratio: number,
+	glow: string,
+) {
+	canvas.width = Math.round(width * ratio);
+	canvas.height = Math.round(height * ratio);
+	const context = canvas.getContext("2d");
+	if (!context) return;
+	context.setTransform(ratio, 0, 0, ratio, 0, 0);
+	context.globalAlpha = 0.09;
+	context.fillStyle = glow;
+	for (let y = MATRIX / 2; y < height + MATRIX; y += MATRIX)
+		for (let x = MATRIX / 2; x < width + MATRIX; x += MATRIX)
+			context.fillRect(x - 0.75, y - 0.75, 1.5, 1.5);
+}
+
 function drawCore(
 	context: CanvasRenderingContext2D,
 	{ focus, t, dt, width, height, spawned, particles }: Frame,
-	colors: { glow: string; flare: string; dot: string },
+	colors: Colors,
+	grid: HTMLCanvasElement,
 ) {
 	const cols = Math.ceil(width / MATRIX);
 	const rows = Math.ceil(height / MATRIX);
@@ -171,29 +195,39 @@ function drawCore(
 	}
 
 	context.clearRect(0, 0, width, height);
+	context.globalAlpha = 1;
+	context.drawImage(grid, 0, 0, width, height);
+	// One fill per colour and shade: per-cell fillRect calls made full-screen pages lag.
+	const paths = new Map<string, Path2D>();
 	for (let row = 0; row < rows; row++) {
 		for (let col = 0; col < cols; col++) {
 			const index = row * cols + col;
 			const value = light[index] as number;
-			const x = col * MATRIX + MATRIX / 2;
-			const y = row * MATRIX + MATRIX / 2;
-			if (value < 0.05) {
-				context.globalAlpha = 0.09;
-				context.fillStyle = colors.glow;
-				context.fillRect(x - 0.75, y - 0.75, 1.5, 1.5);
-				continue;
-			}
+			if (value < 0.05) continue;
 			const kind = tone[index];
-			context.globalAlpha = 0.25 + 0.75 * value;
-			context.fillStyle =
-				kind === 2
-					? colors.flare
-					: kind === 0 && value > 0.6
-						? colors.dot
-						: colors.glow;
+			const fill: keyof Colors =
+				kind === 2 ? "flare" : kind === 0 && value > 0.6 ? "dot" : "glow";
+			const shade = Math.min(SHADES - 1, Math.floor(value * SHADES));
+			const key = `${fill}:${shade}`;
+			let path = paths.get(key);
+			if (!path) {
+				path = new Path2D();
+				paths.set(key, path);
+			}
 			const size = 1.6 + value * (MATRIX - 2.4);
-			context.fillRect(x - size / 2, y - size / 2, size, size);
+			path.rect(
+				col * MATRIX + (MATRIX - size) / 2,
+				row * MATRIX + (MATRIX - size) / 2,
+				size,
+				size,
+			);
 		}
+	}
+	for (const [key, path] of paths) {
+		const [fill, shade] = key.split(":") as [keyof Colors, string];
+		context.globalAlpha = 0.25 + 0.75 * ((Number(shade) + 0.5) / SHADES);
+		context.fillStyle = colors[fill];
+		context.fill(path);
 	}
 	context.globalAlpha = 1;
 }
@@ -214,7 +248,8 @@ export function SignalField({
 		const context = canvas?.getContext("2d");
 		if (!canvas || !context) return;
 		const css = getComputedStyle(canvas);
-		const colors = {
+		const grid = document.createElement("canvas");
+		const colors: Colors = {
 			glow: css.getPropertyValue("--signal-glow").trim(),
 			flare: css.getPropertyValue("--signal-flare").trim(),
 			dot: css.getPropertyValue("--signal-dot").trim(),
@@ -236,6 +271,7 @@ export function SignalField({
 			canvas.width = Math.round(width * ratio);
 			canvas.height = Math.round(height * ratio);
 			context.setTransform(ratio, 0, 0, ratio, 0, 0);
+			paintGrid(grid, width, height, ratio, colors.glow);
 		};
 
 		const track = (event: PointerEvent) => {
@@ -271,6 +307,7 @@ export function SignalField({
 					particles,
 				},
 				colors,
+				grid,
 			);
 		};
 
